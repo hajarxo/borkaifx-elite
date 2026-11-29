@@ -82,7 +82,7 @@ const GREY = "#D1D5DB";
 /* ----------------------------- Estilos del tema ----------------------------- */
 const CSS = `
 html[data-theme="light"],html[data-theme="light"] body{background:#F4F5F8!important}
-html,body{margin:0!important;padding:0!important;background:#131722!important;display:block!important;min-width:0!important;border:0!important}
+html,body{margin:0!important;padding:0!important;background:#0A0A0C!important;display:block!important;min-width:0!important;border:0!important}
 #root{max-width:none!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;text-align:left!important;display:block!important}
 .bx-root{width:100%;box-sizing:border-box;border:0;outline:0}
 :where(.bx-root) :is(h1,h2,h3,h4){color:var(--ink)}
@@ -94,7 +94,7 @@ a.bx-btn,a.bx-btn:hover,button.bx-btn{color:#0B1220;text-decoration:none}
 .bx-navbtn{padding:.5rem .875rem;border-radius:.75rem;font-size:.8125rem;font-weight:800;letter-spacing:.03em;color:var(--ink2);cursor:pointer;background:transparent;border:1px solid transparent;transition:all .15s}
 .bx-navbtn:hover{color:var(--ink)}
 .bx-navbtn.on{background:rgba(33,150,243,.12);color:var(--accent)}
-.bx-root{color-scheme:dark;--bg:#131722;--ink:#F1F3F8;--ink2:#9598A1;--line:#2A2E39;--card:#171B26;--cardink:#F1F3F8;--cardink2:#9598A1;--cardline:#2A2E39;--accent:#2196F3;--field:#131722;--fg:255,255,255;--c2:#171B26;--c3:#1E222D;--line2:#363A45;--pos:#2196F3;--neg:#9598A1;--sky:#93C5FD;--amb:#93C5FD;--amb2:#93C5FD;--btnink:#0B1220;background:var(--bg);color:var(--ink);min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px}
+.bx-root{color-scheme:dark;--bg:#0A0A0C;--ink:#F1F3F8;--ink2:#9598A1;--line:#2A2E39;--card:#171B26;--cardink:#F1F3F8;--cardink2:#9598A1;--cardline:#2A2E39;--accent:#2196F3;--field:#131722;--fg:255,255,255;--c2:#171B26;--c3:#1E222D;--line2:#363A45;--pos:#2196F3;--neg:#9598A1;--sky:#93C5FD;--amb:#93C5FD;--amb2:#93C5FD;--btnink:#0B1220;background:var(--bg);color:var(--ink);min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px}
 .bx-root[data-theme="light"]{color-scheme:light;--bg:#F4F5F8;--ink:#0F1219;--ink2:#5A6272;--line:#DADEE6;--card:#FFFFFF;--cardink:#0F1219;--cardink2:#5A6272;--cardline:#D3D8E2;--accent:#2962FF;--field:#FFFFFF;--fg:15,18,25;--c2:#FFFFFF;--c3:#EEF0F5;--line2:#B7BECB;--pos:#047857;--neg:#9598A1;--sky:#2962FF;--amb:#1E3A8A;--amb2:#1E3A8A;background:var(--bg)}
 .bx-header{background:rgba(var(--bgrgb,10,13,18),.72);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
 @keyframes bxpulse{0%{box-shadow:0 0 0 0 rgba(33,150,243,.6)}70%{box-shadow:0 0 0 8px rgba(33,150,243,0)}100%{box-shadow:0 0 0 0 rgba(33,150,243,0)}}
@@ -115,7 +115,7 @@ a.bx-btn,a.bx-btn:hover,button.bx-btn{color:#0B1220;text-decoration:none}
 .bx-hero-filters .bx-tab{padding:.4rem 1.05rem;font-size:.72rem;letter-spacing:.08em;border-radius:.65rem}
 .bx-hero-filters .bx-pill{padding:.25rem .75rem;font-size:.7rem}
 /* Cinta de texto (ticker): colores por variables; claro/oscuro */
-.bx-root{--tk-ink:#9598A1;--tk-line:rgba(var(--fg),.10);--tk-gold:var(--accent);--tk-bg:rgba(19,23,34,.6)}
+.bx-root{--tk-ink:#9598A1;--tk-line:rgba(var(--fg),.10);--tk-gold:var(--accent);--tk-bg:rgba(10,10,12,.6)}
 .bx-root[data-theme="light"],[data-theme="light"] .bx-root{--tk-ink:#6B7280;--tk-line:rgba(0,0,0,.12);--tk-gold:#2962FF;--tk-bg:rgba(var(--fg),.7)}
 .bx-ticker{width:100%;max-width:100vw;overflow:hidden;box-sizing:border-box;border-top:1px solid var(--tk-line);border-bottom:1px solid var(--tk-line);background:var(--tk-bg);color:var(--tk-ink);padding:.55rem 0}
 .bx-ticker-track{display:flex;width:max-content;animation:bxticker 40s linear infinite;will-change:transform}
@@ -209,15 +209,11 @@ select.bx-input option{background:var(--c2);color:var(--cardink)}
 .bx-root :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @keyframes bxrise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .bx-rise{animation:bxrise .6s var(--ease) both;animation-delay:var(--d,0ms)}
-.bx-sitebg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-radial-gradient(900px 520px at 12% -6%,rgba(33,150,243,.20),transparent 62%),
-radial-gradient(800px 560px at 108% 104%,rgba(41,98,255,.22),transparent 60%),
-linear-gradient(180deg,rgba(33,150,243,.045) 0 1px,transparent 1px) 0 0/100% 160px,
-#131722}
-.bx-sitebg::after{content:"";position:absolute;left:0;right:0;top:34%;height:22%;background:linear-gradient(180deg,transparent,rgba(33,150,243,.055) 20%,rgba(33,150,243,.055) 80%,transparent)}
+.bx-sitebg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#0A0A0C}
+.bx-sitebg::after{content:"";position:absolute;inset:0;opacity:.035;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");background-size:220px 220px}
 .bx-root:not(.lk){isolation:isolate}
-.bx-header{background:rgba(19,23,34,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-.bx-ticker{background:rgba(19,23,34,.45)}
+.bx-header{background:rgba(10,10,12,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.bx-ticker{background:rgba(10,10,12,.45)}
 .bx-ticket{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 60%),rgba(23,27,38,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .bx-cmp{background:rgba(255,255,255,.05);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .bx-cmp.yes{background:linear-gradient(160deg,rgba(33,150,243,.12),transparent 60%),rgba(255,255,255,.05)}
@@ -375,7 +371,7 @@ linear-gradient(180deg,rgba(33,150,243,.045) 0 1px,transparent 1px) 0 0/100% 160
 @keyframes pzmenu{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.pz-menu{animation:none}}
 /* Gráfico XAUUSD en el hero del home */
-.pz-hero-chart{border-radius:20px;overflow:hidden;background:rgba(19,23,34,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.pz-hero-chart{border-radius:20px;overflow:hidden;background:rgba(10,10,12,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 44px rgba(0,0,0,.4)}
 .pz-hero-chart canvas{display:block;width:100%;height:300px}
 @media(min-width:768px){.pz-hero-chart canvas{height:380px}}
 `;
@@ -6168,7 +6164,7 @@ export default function App() {
   const twReady = useTailwind();
   // Modo oscuro fijo (sin selector de tema)
   const theme = "dark";
-  useEffect(() => { try { document.documentElement.setAttribute("data-theme", "dark"); document.documentElement.style.background = "#131722"; document.body.style.background = "#131722"; } catch (e) {} }, []);
+  useEffect(() => { try { document.documentElement.setAttribute("data-theme", "dark"); document.documentElement.style.background = "#0A0A0C"; document.body.style.background = "#0A0A0C"; } catch (e) {} }, []);
   const [trades, setTrades] = useState([]);
   // Rutas: "/" (Track Record), "/senales", "/vip-gratis" (sin pestaña: se entra desde Señales), "/elpatron" (panel admin)
   const [page, setPageState] = useState(pageFromPath); // home | signals | vip | admin
@@ -6227,8 +6223,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.body.style.background = "#131722";
-    document.documentElement.style.background = "#131722";
+    document.body.style.background = "#0A0A0C";
+    document.documentElement.style.background = "#0A0A0C";
   }, []);
 
   useEffect(() => {
@@ -6698,7 +6694,7 @@ export default function App() {
 
   if (!twReady) {
     return (
-      <div style={{ minHeight: "100vh", background: "#131722" }} aria-hidden="true" />
+      <div style={{ minHeight: "100vh", background: "#0A0A0C" }} aria-hidden="true" />
     );
   }
 
@@ -6771,10 +6767,6 @@ export default function App() {
           <div className="pz-menu-cta">
             <button type="button" className="bx-gold bx-cta w-full" onClick={() => { setMenuOpen(false); openAccess(); }}>Mi Acceso →</button>
             {isAdmin && <button type="button" className="bx-ghost-page w-full mt-3" onClick={() => { setMenuOpen(false); logout(); }}>Salir de Admin</button>}
-            <div className="pz-menu-foot">
-              <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">Telegram</a>
-              <a href={BIBLIA_URL} target="_blank" rel="noopener noreferrer">La Biblia del Trading</a>
-            </div>
           </div>
         </div>
       )}
@@ -7038,13 +7030,11 @@ export default function App() {
                   <li><button type="button" onClick={openAccess} data-testid="footer-member">Mi Acceso</button></li>
                   <li><button type="button" onClick={() => goSection("herramientas")}>Herramientas</button></li>
                   <li><button type="button" onClick={() => goSection("senales")}>Señales</button></li>
-                  <li><button type="button" onClick={() => { setPage("vip"); window.scrollTo(0, 0); }} data-testid="footer-vip-free">VIP gratis</button></li>
                 </ul>
               </nav>
               <div>
                 <h4>Comunidad</h4>
                 <ul>
-                  <li><a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">Telegram @precisionzonefx</a></li>
                   <li><a href="https://instagram.com/precisionzone.fx" target="_blank" rel="noopener noreferrer">Instagram @precisionzone.fx</a></li>
                 </ul>
               </div>
