@@ -357,6 +357,23 @@ linear-gradient(180deg,rgba(33,150,243,.045) 0 1px,transparent 1px) 0 0/100% 160
 .bx-hbar .bx-navbtn{padding:.3rem .6rem;font-size:.8rem;border-radius:.6rem;min-height:0}
 .bx-hnav .bx-navbtn{min-height:34px}
 .bx-hbar .bx-gold-sm{padding:.3rem .8rem;font-size:.78rem}
+/* Menú móvil (hamburguesa) */
+.pz-burger{width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:.75rem;border:1px solid var(--cardline);background:rgba(var(--fg),.05);color:var(--ink);cursor:pointer;transition:background-color .16s,border-color .16s,transform .16s var(--ease)}
+.pz-burger:hover{border-color:var(--accent)}
+.pz-burger:active{transform:scale(.95)}
+.pz-menu{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#0B0E17;overflow-y:auto;-webkit-overflow-scrolling:touch;animation:pzmenu .22s var(--ease) both}
+.pz-menu-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.55rem .75rem;border-bottom:1px solid var(--line)}
+.pz-menu-list{padding:.25rem 1rem 0;display:flex;flex-direction:column}
+.pz-menu-item{display:flex;align-items:center;justify-content:space-between;width:100%;padding:1.15rem .1rem;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);font-size:1.7rem;font-weight:600;letter-spacing:-.01em;text-align:left;cursor:pointer}
+.pz-menu-item svg{color:var(--ink2);flex:none}
+.pz-menu-item:active{color:var(--accent)}
+.pz-menu-cta{padding:1.5rem 1rem 2rem}
+.pz-menu-foot{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-top:1.6rem}
+.pz-menu-foot a{color:var(--ink2);font-size:.95rem;text-decoration:none}
+@media(min-width:768px){.pz-hb,.pz-menu{display:none!important}}
+@media(max-width:767px){.bx-hnav{display:none!important}}
+@keyframes pzmenu{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.pz-menu{animation:none}}
 /* Gráfico XAUUSD en el hero del home */
 .pz-hero-chart{border-radius:20px;overflow:hidden;background:rgba(19,23,34,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 44px rgba(0,0,0,.4)}
 .pz-hero-chart canvas{display:block;width:100%;height:300px}
@@ -2964,7 +2981,6 @@ function FaqVip() {
 const TOOLS = [
   { k: "size", icon: "🧮", name: "Calculadora de tamaño de posición", text: "El lotaje exacto según tu balance, el % de riesgo y el stop loss." },
   { k: "rr", icon: "⚖️", name: "Calculadora Riesgo / Beneficio", text: "Tu R:R, el win rate de equilibrio y la ganancia esperada por trade." },
-  { k: "comp", icon: "📈", name: "Calculadora de interés compuesto", text: "Cómo crece una cuenta con un rendimiento mensual constante." },
 ];
 const nv = (v) => { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) ? n : null; };
 const usd = (v) => `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -3053,49 +3069,9 @@ function RrCalc() {
     </div>
   );
 }
-function CompCalc() {
-  const [ini, setIni] = useState("1000");
-  const [rate, setRate] = useState("5");
-  const [months, setMonths] = useState("12");
-  const [dep, setDep] = useState("0");
-  const i0 = nv(ini), r = nv(rate), m = Math.min(Math.max(Math.round(nv(months) || 0), 0), 120), d = nv(dep) || 0;
-  const ok = i0 >= 0 && r !== null && m > 0;
-  const rows = [];
-  if (ok) { let bal = i0, put = i0; for (let k = 1; k <= m; k++) { bal = bal * (1 + r / 100) + d; put += d; rows.push({ m: k, bal: Math.round(bal * 100) / 100, put }); } }
-  const last = rows[rows.length - 1];
-  return (
-    <div data-testid="calc-comp">
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <CalcField label="Capital inicial" value={ini} onChange={setIni} suffix="USD" />
-        <CalcField label="Rendimiento mensual" value={rate} onChange={setRate} suffix="%" />
-        <CalcField label="Meses" value={months} onChange={setMonths} hint="Máximo 120" />
-        <CalcField label="Aporte mensual (opcional)" value={dep} onChange={setDep} suffix="USD" />
-      </div>
-      <div className="mt-4 grid sm:grid-cols-3 gap-3">
-        <Out label="Balance final" value={last ? usd(last.bal) : "—"} tone={ACCENT} />
-        <Out label="Total aportado" value={last ? usd(last.put) : "—"} />
-        <Out label="Ganancia generada" value={last ? usd(last.bal - last.put) : "—"} tone="var(--pos)" />
-      </div>
-      {rows.length > 0 && (
-        <div className="mt-4" style={{ height: 220 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={rows} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="rgba(128,134,150,.22)" vertical={false} />
-              <XAxis dataKey="m" tick={{ fill: "#8A90A0", fontSize: 11 }} tickLine={false} axisLine={false} />
-              <YAxis tick={{ fill: "#8A90A0", fontSize: 11 }} tickLine={false} axisLine={false} width={56} />
-              <Tooltip contentStyle={{ background: "#10131c", border: "1px solid rgba(var(--fg),.12)", borderRadius: 10, fontSize: 12 }} formatter={(v) => usd(v)} labelFormatter={(l) => `Mes ${l}`} />
-              <Area type="monotone" dataKey="bal" stroke={ACCENT_HEX} fill="rgba(33,150,243,.18)" strokeWidth={2} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-      <p className="mt-3 text-[11px] bx-muted">Proyección matemática con rendimiento constante; no es una promesa de resultados.</p>
-    </div>
-  );
-}
 function ToolCards({ onPick, active }) {
   return (
-    <div className="grid sm:grid-cols-3 gap-3 md:gap-4">
+    <div className="grid sm:grid-cols-2 gap-3 md:gap-4">
       {TOOLS.map((t) => (
         <button key={t.k} type="button" onClick={() => onPick(t.k)} className="bx-plan text-left" data-testid="tool-card" style={active === t.k ? { borderColor: "rgba(33,150,243,.85)" } : undefined}>
           <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style={{ background: "rgba(33,150,243,.12)", border: "1px solid rgba(33,150,243,.35)" }}>{t.icon}</div>
@@ -3121,7 +3097,6 @@ function ToolsPage({ tool, setTool }) {
         <h2 className="text-lg font-extrabold text-white mb-4">{cur.name}</h2>
         {cur.k === "size" && <SizeCalc />}
         {cur.k === "rr" && <RrCalc />}
-        {cur.k === "comp" && <CompCalc />}
       </section>
     </div>
   );
@@ -3306,21 +3281,7 @@ function FaqHome({ setPage }) {
   );
 }
 
-function TelegramFab() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const f = () => setShow(window.scrollY > 520);
-    f(); window.addEventListener("scroll", f, { passive: true });
-    return () => window.removeEventListener("scroll", f);
-  }, []);
-  return (
-    <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={`bx-fab ${show ? "show" : ""}`} data-testid="telegram-fab" tabIndex={show ? 0 : -1} aria-hidden={show ? undefined : "true"}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6 2.6 11c-1.3.5-1.3 1.3-.2 1.6l4.9 1.5 1.9 5.8c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.8-.8L23 5c.3-1.3-.5-1.9-1.1-1.4zM8.4 13.8l9.3-5.9c.4-.3.8-.1.5.2l-7.6 6.9-.3 3.2-1.9-4.4z"/></svg>
-      Unirme al canal
-    </a>
-  );
-}
-function HomePage({ setPage, tool, setTool, signalKind, setSignalKind, trades = [] }) {
+function HomePage({ setPage, tool, setTool, trades = [] }) {
   const curTool = TOOLS.find((t) => t.k === tool) || TOOLS[0];
   const m = useMemo(() => computeMetrics(trades.filter((t) => t.category === "CFD")), [trades]); // solo CFDs
   const showStats = m.executed >= 3;
@@ -3360,8 +3321,6 @@ function HomePage({ setPage, tool, setTool, signalKind, setSignalKind, trades = 
         </div>
       </section>
 
-      <CompareBlock />
-
       <section data-testid="home-path">
         <h2 className="bx-h2">Toma el trade, nivel por nivel</h2>
         <p className="mt-3 text-base bx-ink2 max-w-xl leading-relaxed">Empieza por la guía gratuita. Cuando quieras ir más a fondo, sigue con el curso o con las señales.</p>
@@ -3388,13 +3347,10 @@ function HomePage({ setPage, tool, setTool, signalKind, setSignalKind, trades = 
         </ol>
       </section>
 
+      <CompareBlock />
+
       <section id="senales" className="scroll-mt-6" data-testid="home-signals">
-        <div className="flex flex-wrap justify-center gap-2 mb-8" role="group" aria-label="Tipo de señales">
-          {[["CFD", "Señales CFDs"], ["SINTETICO", "Sintéticos"]].map(([k, label]) => (
-            <button key={k} type="button" onClick={() => setSignalKind(k)} aria-pressed={signalKind === k} className={`bx-tab ${signalKind === k ? "on" : ""}`}>{label.toUpperCase()}</button>
-          ))}
-        </div>
-        <ServicesPricing setPage={setPage} kind={signalKind} />
+        <ServicesPricing setPage={setPage} kind="CFD" />
       </section>
 
       <section id="herramientas" className="scroll-mt-6" data-testid="home-tools">
@@ -3405,7 +3361,6 @@ function HomePage({ setPage, tool, setTool, signalKind, setSignalKind, trades = 
           <h3 className="text-lg font-extrabold text-white mb-4">{curTool.name}</h3>
           {curTool.k === "size" && <SizeCalc />}
           {curTool.k === "rr" && <RrCalc />}
-          {curTool.k === "comp" && <CompCalc />}
         </div>
       </section>
 
@@ -6285,6 +6240,18 @@ export default function App() {
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [page]);
   // Navegación por secciones dentro del home (Señales, Herramientas): sin cambiar de página
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [page]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    const onResize = () => { if (window.innerWidth >= 768) setMenuOpen(false); };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); };
+  }, [menuOpen]);
   const pendingScroll = useRef(null);
   const scrollToId = (id) => {
     const el = document.getElementById(id);
@@ -6739,7 +6706,6 @@ export default function App() {
 
   return (
     <div className={`bx-root ${page === "home" ? "bx-home" : ""}`} data-theme={theme}>
-      {page !== "admin" && page !== "member" && <TelegramFab />}
       <style>{CSS}</style>
       <div className="bx-sitebg" aria-hidden="true" />
       {accessOpen && page !== "member" && <AccessModal onClose={() => setAccessOpen(false)} onSuccess={() => { setAccessOpen(false); setPage("member"); window.scrollTo(0, 0); }} />}
@@ -6756,25 +6722,14 @@ export default function App() {
 
           <div className="order-2 md:order-3 ml-auto md:ml-0 flex items-center gap-2">
             <button type="button" className="bx-gold bx-gold-sm" onClick={openAccess} data-testid="member-btn">Mi Acceso</button>
-            {isAdmin && <button onClick={logout} className="bx-ghost-page">Salir de Admin</button>}
+            {isAdmin && <button onClick={logout} className="bx-ghost-page hidden md:inline-block">Salir de Admin</button>}
+            <button type="button" className="pz-burger pz-hb" onClick={() => setMenuOpen(true)} aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="pz-mobile-menu" data-testid="menu-btn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </button>
           </div>
 
-          <nav className="bx-hnav order-3 md:order-2 w-full md:w-auto md:mr-auto md:ml-3" data-testid="main-nav" aria-label="Principal">
-            <div className="relative hidden md:block" onMouseEnter={() => setSigMenu(true)} onMouseLeave={() => setSigMenu(false)} data-testid="signals-menu">
-              <button onClick={() => { goSection("senales"); setSigMenu((v) => !v); }} aria-haspopup="menu" aria-expanded={sigMenu} className="bx-navbtn">Señales <span style={{ fontSize: ".7em" }}>▾</span></button>
-              {sigMenu && (
-                <div role="menu" className="absolute left-0 top-full z-50 pt-1" style={{ minWidth: 170 }}>
-                  <div className="bx-card p-1.5 space-y-1" style={{ background: "var(--c2)" }}>
-                    {[["CFD", "CFDs"], ["SINTETICO", "Sintéticos"]].map(([v, t]) => (
-                      <button key={v} role="menuitem" onClick={() => { setSignalKind(v); goSection("senales"); setSigMenu(false); }} className={`bx-navbtn w-full text-left ${page === "home" && signalKind === v ? "on" : ""}`} style={{ display: "block" }}>{t}</button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            {[["CFD", "Señales CFDs"], ["SINTETICO", "Sintéticos"]].map(([v, t]) => (
-              <button key={v} onClick={() => { setSignalKind(v); goSection("senales"); }} className="bx-navbtn md:hidden">{t}</button>
-            ))}
+          <nav className="bx-hnav hidden md:flex order-3 md:order-2 w-full md:w-auto md:mr-auto md:ml-3" data-testid="main-nav" aria-label="Principal">
+            <button onClick={() => goSection("senales")} className="bx-navbtn" data-testid="signals-menu">Señales</button>
             <button onClick={() => goSection("herramientas")} className="bx-navbtn">Herramientas</button>
             {[["track", "Track Record"], ...(isAdmin ? [["admin", "Panel Admin"]] : [])].map(([k, l]) => (
               <button key={k} onClick={() => setPage(k)} className={`bx-navbtn ${page === k ? "on" : ""}`} aria-current={page === k ? "page" : undefined}>{l}</button>
@@ -6788,6 +6743,42 @@ export default function App() {
         )}
       </header>
 
+      {menuOpen && (
+        <div id="pz-mobile-menu" className="pz-menu md:hidden" role="dialog" aria-modal="true" aria-label="Menú principal" data-testid="mobile-menu">
+          <div className="pz-menu-bar">
+            <a href={PAGE_PATHS.home} onClick={(e) => { e.preventDefault(); setMenuOpen(false); setPage("home"); window.scrollTo(0, 0); }} className="flex items-center gap-2" style={{ textDecoration: "none" }} aria-label="Ir al inicio">
+              <img src={LOGO} alt="" className="w-6 h-6 object-contain" />
+              <span className="bx-display text-base tracking-[0.06em] leading-none whitespace-nowrap" style={{ color: "var(--ink)" }}>PRECISION <span style={{ color: ACCENT }}>ZONE FX</span></span>
+            </a>
+            <button type="button" className="pz-burger" onClick={() => setMenuOpen(false)} aria-label="Cerrar menú" autoFocus data-testid="menu-close">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+          <nav className="pz-menu-list" aria-label="Principal">
+            {[
+              ["Señales", () => goSection("senales")],
+              ["Herramientas", () => goSection("herramientas")],
+              ["Track Record", () => setPage("track")],
+              ["VIP gratis", () => setPage("vip")],
+              ...(isAdmin ? [["Panel Admin", () => setPage("admin")]] : []),
+            ].map(([label, fn]) => (
+              <button key={label} type="button" className="pz-menu-item" onClick={() => { setMenuOpen(false); fn(); }}>
+                <span>{label}</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              </button>
+            ))}
+          </nav>
+          <div className="pz-menu-cta">
+            <button type="button" className="bx-gold bx-cta w-full" onClick={() => { setMenuOpen(false); openAccess(); }}>Mi Acceso →</button>
+            {isAdmin && <button type="button" className="bx-ghost-page w-full mt-3" onClick={() => { setMenuOpen(false); logout(); }}>Salir de Admin</button>}
+            <div className="pz-menu-foot">
+              <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">Telegram</a>
+              <a href={BIBLIA_URL} target="_blank" rel="noopener noreferrer">La Biblia del Trading</a>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Ticker />
 
       {cloudState === "error" && (
@@ -6799,7 +6790,7 @@ export default function App() {
       <main className={`${page === "admin" ? "max-w-6xl" : "max-w-5xl"} mx-auto px-4 py-6 space-y-6`}>
         {page === "member" && <MemberPage setPage={setPage} />}
         {page === "vip" && <VipPage />}
-        {page === "home" && <HomePage trades={visible} setPage={setPage} tool={tool} setTool={setTool} signalKind={signalKind} setSignalKind={setSignalKind} />}
+        {page === "home" && <HomePage trades={visible} setPage={setPage} tool={tool} setTool={setTool} />}
         {page === "track" && (<>
         {/* ------------------------- HERO (título + descripción + filtros) ------------------------- */}
         <section className="text-left pt-3 md:pt-8" data-testid="hero">
@@ -7046,8 +7037,7 @@ export default function App() {
                   <li><button type="button" onClick={() => { setPage("track"); window.scrollTo(0, 0); }}>Track Record</button></li>
                   <li><button type="button" onClick={openAccess} data-testid="footer-member">Mi Acceso</button></li>
                   <li><button type="button" onClick={() => goSection("herramientas")}>Herramientas</button></li>
-                  <li><button type="button" onClick={() => { setSignalKind("CFD"); goSection("senales"); }}>Señales CFDs</button></li>
-                  <li><button type="button" onClick={() => { setSignalKind("SINTETICO"); goSection("senales"); }}>Señales Sintéticos</button></li>
+                  <li><button type="button" onClick={() => goSection("senales")}>Señales</button></li>
                   <li><button type="button" onClick={() => { setPage("vip"); window.scrollTo(0, 0); }} data-testid="footer-vip-free">VIP gratis</button></li>
                 </ul>
               </nav>
