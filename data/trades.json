@@ -6070,5 +6070,48 @@
     "status": "SL",
     "pips": -20,
     "r": -1
+  },
+  {
+    "id": "t0fyjcudmx3b45wh",
+    "date": "2026-11-29",
+    "category": "SINTETICO",
+    "sub": "",
+    "broker": "DERIV",
+    "asset": "VOLATILITY 25",
+    "direction": "BUY",
+    "entry1": 3050,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 3039,
+    "tps": [
+      3100
+    ],
+    "pipSize": 1,
+    "unit": "puntos",
+    "legs": {
+      "e1": {
+        "status": "SL",
+        "exit": 3039,
+        "pips": -11,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "VOLATILITY 25 BUY LIMIT 3050\nSL 3039\nTP 3100",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "SL",
+    "pips": -11,
+    "r": -1
   }
 ]
