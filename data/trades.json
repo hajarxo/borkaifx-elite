@@ -6137,7 +6137,7 @@
       "e1": {
         "status": "SL",
         "exit": 3634,
-        "pips": -100,
+        "pips": -0.5,
         "tpIdx": null,
         "reached": 0
       },
@@ -6157,7 +6157,7 @@
       "sebas"
     ],
     "status": "SL",
-    "pips": -100,
-    "r": -1
+    "pips": -0.5,
+    "r": 0
   }
 ]
