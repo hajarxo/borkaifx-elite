@@ -6456,10 +6456,10 @@
     "pipSize": 0.1,
     "legs": {
       "e1": {
-        "status": "BE",
-        "exit": 3610,
-        "pips": 0,
-        "tpIdx": null,
+        "status": "TP",
+        "exit": 3615,
+        "pips": 50,
+        "tpIdx": 0,
         "reached": null
       },
       "e2": {
@@ -6476,8 +6476,8 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "BE",
-    "pips": 0,
-    "r": 0
+    "status": "TP",
+    "pips": 50,
+    "r": 0.36
   }
 ]
