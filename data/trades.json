@@ -6281,7 +6281,7 @@
       "e2": {
         "status": "TP",
         "exit": "OPEN",
-        "pips": "",
+        "pips": 250,
         "tpIdx": 3,
         "reached": null
       }
@@ -6294,8 +6294,8 @@
       "VIP Signal"
     ],
     "status": "TP",
-    "pips": 20,
-    "r": 0.2
+    "pips": 270,
+    "r": 3.33
   },
   {
     "id": "rzaxn4cdmx3dtuzp",
