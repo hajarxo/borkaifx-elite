@@ -6366,9 +6366,9 @@
     "legs": {
       "e1": {
         "status": "TP",
-        "exit": "OPEN",
-        "pips": "",
-        "tpIdx": 1,
+        "exit": 1.08903,
+        "pips": 27.5,
+        "tpIdx": 0,
         "reached": null
       },
       "e2": {
@@ -6385,8 +6385,8 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "BE",
-    "pips": 0,
-    "r": 0
+    "status": "TP",
+    "pips": 27.5,
+    "r": 3.77
   }
 ]
