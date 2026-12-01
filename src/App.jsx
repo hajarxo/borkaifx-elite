@@ -118,7 +118,7 @@ a.bx-btn,a.bx-btn:hover,button.bx-btn{color:#0B1220;text-decoration:none}
 .bx-root{--tk-ink:#9598A1;--tk-line:rgba(var(--fg),.10);--tk-gold:var(--accent);--tk-bg:rgba(10,10,12,.6)}
 .bx-root[data-theme="light"],[data-theme="light"] .bx-root{--tk-ink:#8D909A;--tk-line:rgba(0,0,0,.12);--tk-gold:#1565C0;--tk-bg:rgba(var(--fg),.7)}
 .bx-ticker{width:100%;max-width:100vw;overflow:hidden;box-sizing:border-box;border-top:1px solid var(--tk-line);border-bottom:1px solid var(--tk-line);background:var(--tk-bg);color:var(--tk-ink);padding:.55rem 0}
-.bx-ticker-track{display:flex;width:max-content;animation:bxticker 40s linear infinite;will-change:transform}
+.bx-ticker-track{display:flex;width:max-content;animation:bxticker 110s linear infinite;will-change:transform}
 .bx-ticker-group{display:flex;flex:none;align-items:center}
 .bx-ticker-item{flex:none;white-space:nowrap;font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1;text-transform:uppercase;letter-spacing:.14em}
 .bx-ticker-item i{font-style:normal;color:var(--tk-gold);margin:0 1.1em}
@@ -3094,20 +3094,31 @@ function ToolCards({ onPick, active }) {
     </div>
   );
 }
-function ToolsPage({ tool, setTool }) {
-  const cur = TOOLS.find((t) => t.k === tool) || TOOLS[0];
+function ToolsPage({ tool, openTool, setPage }) {
+  const cur = TOOLS.find((t) => t.k === tool) || null;
+  const other = cur ? TOOLS.find((t) => t.k !== cur.k) : null;
   return (
     <div className="space-y-8" data-testid="tools-page">
       <section className="pt-3 md:pt-8">
         <div className="bx-kicker">Herramientas</div>
-        <h1 className="mt-3 bx-display text-3xl md:text-5xl" style={{ color: "var(--cardink)" }}>PLANEA EL TRADE, <span style={{ color: ACCENT }}>TRADEA EL PLAN.</span></h1>
+        <h1 className="mt-3 bx-display text-3xl md:text-5xl" style={{ color: "var(--cardink)" }}>PLANEA Y EJECUTA <span style={{ color: ACCENT }}>TU TRADE.</span></h1>
       </section>
-      <ToolCards onPick={setTool} active={cur.k} />
-      <section className="bx-card p-4 md:p-5">
-        <h2 className="text-lg font-extrabold text-white mb-4">{cur.name}</h2>
-        {cur.k === "size" && <SizeCalc />}
-        {cur.k === "rr" && <RrCalc />}
-      </section>
+      {!cur && <ToolCards onPick={openTool} />}
+      {cur && (
+        <>
+          <button type="button" className="bx-ghost px-4 py-2 text-sm font-bold" onClick={() => { setPage("tools"); window.scrollTo(0, 0); }} data-testid="tools-back">← Todas las herramientas</button>
+          <section className="bx-card p-4 md:p-5" data-testid="tools-panel">
+            <h2 className="text-lg font-extrabold text-white mb-4">{cur.name}</h2>
+            {cur.k === "size" && <SizeCalc />}
+            {cur.k === "rr" && <RrCalc />}
+          </section>
+          <button type="button" className="bx-plan text-left w-full" onClick={() => openTool(other.k)} data-testid="tools-other">
+            <div className="text-xs uppercase tracking-[0.14em] bx-muted">Siguiente herramienta</div>
+            <div className="mt-1 text-base font-extrabold text-white">{other.name}</div>
+            <div className="mt-2 text-sm font-bold" style={{ color: ACCENT }}>Abrir calculadora →</div>
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -3291,8 +3302,7 @@ function FaqHome({ setPage }) {
   );
 }
 
-function HomePage({ setPage, tool, setTool, trades = [] }) {
-  const curTool = TOOLS.find((t) => t.k === tool) || TOOLS[0];
+function HomePage({ setPage, openTool, trades = [] }) {
   const m = useMemo(() => computeMetrics(trades.filter((t) => t.category === "CFD")), [trades]); // solo CFDs
   const showStats = m.executed >= 3;
   const cfd = cfdMarketOpen(new Date());
@@ -3355,19 +3365,15 @@ function HomePage({ setPage, tool, setTool, trades = [] }) {
 
       <CompareBlock />
 
-      <section id="senales" className="scroll-mt-6" data-testid="home-signals">
-        <ServicesPricing setPage={setPage} kind="CFD" />
-      </section>
-
       <section id="herramientas" className="scroll-mt-6" data-testid="home-tools">
-        <h2 className="bx-h2">Planea y ejecuta tu trade</h2>
-        <p className="mt-3 text-base bx-ink2 max-w-xl leading-relaxed">Calcula el tamaño de tu posición, tu relación riesgo/beneficio y el crecimiento de tu cuenta antes de entrar.</p>
-        <div className="mt-7"><ToolCards onPick={setTool} active={curTool.k} /></div>
-        <div className="bx-card p-4 md:p-5 mt-4" data-testid="tools-panel">
-          <h3 className="text-lg font-extrabold text-white mb-4">{curTool.name}</h3>
-          {curTool.k === "size" && <SizeCalc />}
-          {curTool.k === "rr" && <RrCalc />}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="bx-h2">Planea y ejecuta tu trade</h2>
+            <p className="mt-3 text-base bx-ink2 max-w-xl leading-relaxed">Calcula el tamaño de tu posición y tu relación riesgo/beneficio antes de entrar.</p>
+          </div>
+          <button type="button" className="bx-ghost px-4 py-2 text-sm font-bold" onClick={() => { setPage("tools"); window.scrollTo(0, 0); }} data-testid="all-tools">Todas las herramientas →</button>
         </div>
+        <div className="mt-7"><ToolCards onPick={openTool} /></div>
       </section>
 
       <FaqHome setPage={setPage} />
@@ -7060,11 +7066,21 @@ button.underline{background:none;border:0;padding:0;cursor:pointer}
 .yo-toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:90;background:#1E222D;border:1px solid #2196F3;color:#fff;padding:.6rem 1rem;border-radius:.75rem;font-size:.85rem;max-width:92vw}
 `;
 
-const PAGE_PATHS = { links: "/", home: "/home", member: "/mi-acceso", track: "/track-record", signals: "/senales", vip: "/vip-gratis", tools: "/herramientas", admin: "/elpatron", yotrader: "/yotrader" }; // el panel de administración vive en /elpatron
+const PAGE_PATHS = { links: "/", home: "/home", member: "/mi-acceso", track: "/track-record", signals: "/vip", vip: "/vip-gratis", tools: "/herramientas", admin: "/elpatron", yotrader: "/yotrader" }; // el panel de administración vive en /elpatron
+const TOOL_PATHS = { size: "/herramientas/calculadora-posicion", rr: "/herramientas/calculadora-riesgo-beneficio" };
+const toolFromPath = () => {
+  try {
+    const p = (window.location.pathname || "/").replace(/\/+$/, "");
+    const hit = Object.entries(TOOL_PATHS).find(([, v]) => v === p);
+    return hit ? hit[0] : null;
+  } catch (e) { return null; }
+};
 const pageFromPath = () => {
   try {
     const p = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
     if (p === "/links") return "links";
+    if (p === "/senales") return "signals";
+    if (Object.values(TOOL_PATHS).includes(p)) return "tools";
     const hit = Object.entries(PAGE_PATHS).find(([, v]) => v === p);
     return hit ? hit[0] : "links";
   } catch (e) { return "links"; }
@@ -7113,10 +7129,17 @@ export default function App() {
   const [page, setPageState] = useState(pageFromPath); // home | signals | vip | admin
   const setPage = (k) => {
     setPageState(k);
+    if (k === "tools") setTool(null);
     try { if (window.location.pathname !== PAGE_PATHS[k]) window.history.pushState({ page: k }, "", PAGE_PATHS[k]); } catch (e) {}
   };
+  const openTool = (k) => {
+    setTool(k);
+    setPageState("tools");
+    try { if (window.location.pathname !== TOOL_PATHS[k]) window.history.pushState({ page: "tools", tool: k }, "", TOOL_PATHS[k]); } catch (e) {}
+    window.scrollTo(0, 0);
+  };
   useEffect(() => {
-    const onPop = () => setPageState(pageFromPath());
+    const onPop = () => { setPageState(pageFromPath()); setTool(toolFromPath()); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -7126,7 +7149,7 @@ export default function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [adminTab, setAdminTab] = useState("dash");
-  const [tool, setTool] = useState("size");
+  const [tool, setTool] = useState(toolFromPath); // null = /herramientas · "size" | "rr" = calculadora abierta
   const [editing, setEditing] = useState(null);
   const [detail, setDetail] = useState(null); // id
   const [confirmDel, setConfirmDel] = useState(null);
@@ -7192,30 +7215,11 @@ export default function App() {
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); };
   }, [menuOpen]);
   const pendingScroll = useRef(null);
-  const scrollToId = (id) => {
-    const el = document.getElementById(id);
-    if (!el) return false;
-    let smooth = true;
-    try { smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-    el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-    return true;
-  };
+  // "Señales" y "Herramientas" ahora son páginas propias (/vip y /herramientas)
   const goSection = (id) => {
-    if (page === "home") scrollToId(id);
-    else { pendingScroll.current = id; setPage("home"); }
+    setPage(id === "senales" ? "signals" : "tools");
+    window.scrollTo(0, 0);
   };
-  useEffect(() => {
-    if (page !== "home" || !pendingScroll.current) return undefined;
-    const id = pendingScroll.current;
-    pendingScroll.current = null;
-    const t = setTimeout(() => scrollToId(id), 80);
-    return () => clearTimeout(t);
-  }, [page]);
-  // Enlaces antiguos (/senales, /herramientas) llevan a su apartado dentro del home
-  useEffect(() => {
-    if (page === "signals") goSection("senales");
-    else if (page === "tools") goSection("herramientas");
-  }, [page]);
 
   const login = () => {
     setIsAdmin(true);
@@ -7669,8 +7673,8 @@ export default function App() {
           </div>
 
           <nav className="bx-hnav hidden md:flex order-3 md:order-2 w-full md:w-auto md:mr-auto md:ml-3" data-testid="main-nav" aria-label="Principal">
-            <button onClick={() => goSection("senales")} className="bx-navbtn" data-testid="signals-menu">Señales</button>
-            <button onClick={() => goSection("herramientas")} className="bx-navbtn">Herramientas</button>
+            <button onClick={() => goSection("senales")} className={`bx-navbtn ${page === "signals" ? "on" : ""}`} aria-current={page === "signals" ? "page" : undefined} data-testid="signals-menu">Señales</button>
+            <button onClick={() => goSection("herramientas")} className={`bx-navbtn ${page === "tools" ? "on" : ""}`} aria-current={page === "tools" ? "page" : undefined}>Herramientas</button>
             {[["track", "Track Record"], ...(isAdmin ? [["admin", "Panel Admin"]] : [])].map(([k, l]) => (
               <button key={k} onClick={() => setPage(k)} className={`bx-navbtn ${page === k ? "on" : ""}`} aria-current={page === k ? "page" : undefined}>{l}</button>
             ))}
@@ -7726,7 +7730,9 @@ export default function App() {
       <main className={`${page === "admin" ? "max-w-6xl" : "max-w-5xl"} mx-auto px-4 py-6 space-y-6`}>
         {page === "member" && <MemberPage setPage={setPage} />}
         {page === "vip" && <VipPage />}
-        {page === "home" && <HomePage trades={visible} setPage={setPage} tool={tool} setTool={setTool} />}
+        {page === "signals" && <section data-testid="signals-page"><ServicesPricing setPage={setPage} kind="CFD" /></section>}
+        {page === "tools" && <ToolsPage tool={tool} openTool={openTool} setPage={setPage} />}
+        {page === "home" && <HomePage trades={visible} setPage={setPage} openTool={openTool} />}
         {page === "track" && (<>
         {/* ------------------------- HERO (título + descripción + filtros) ------------------------- */}
         <section className="text-left pt-3 md:pt-8" data-testid="hero">
