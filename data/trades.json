@@ -6435,6 +6435,50 @@
     "r": 3.77
   },
   {
+    "id": "gf8wuz5fmx64o4pn",
+    "date": "2026-12-01",
+    "category": "SINTETICO",
+    "sub": "",
+    "broker": "DERIV",
+    "trader": "",
+    "asset": "CRASH 500",
+    "direction": "SELL",
+    "entry1": 2710.216,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 2729.799,
+    "tps": [
+      2648.939
+    ],
+    "pipSize": 1,
+    "unit": "puntos",
+    "legs": {
+      "e1": {
+        "status": "BE",
+        "exit": 2710.216,
+        "pips": 0,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "CRASH 500 SELL 2710.216\nSL: 2729.799\nTP: 2648.939",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "BE",
+    "pips": 0,
+    "r": 0
+  },
+  {
     "id": "gsk0qtydmx4uqxjv",
     "date": "2026-12-01",
     "category": "CFD",
