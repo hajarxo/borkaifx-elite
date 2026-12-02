@@ -361,13 +361,11 @@ select.bx-input option{background:var(--c2);color:var(--cardink)}
 .bx-cmp h3{margin-bottom:.5rem}
 .bx-finalcta{max-width:46rem;margin-left:auto;margin-right:auto;padding:1.4rem 1.4rem;border-radius:20px}
 @media(min-width:768px){.bx-finalcta{padding:1.75rem 2rem}}
-.bx-foot{margin-top:1rem;padding:1.25rem 0 1.5rem;text-align:center}
+.bx-foot{margin-top:2rem;padding:1.25rem 0 1.5rem;text-align:center}
 .bx-foot a{color:var(--ink2);text-decoration:none;padding:.5rem .25rem;display:inline-block}
 .bx-foot a:hover{color:var(--accent)}
 /* Compacto v2 */
-.bx-h2{font-size:1.6rem}
-@media(min-width:768px){.bx-h2{font-size:2.05rem}}
-.bx-cta{padding:.5rem 1rem;font-size:.85rem;min-height:38px;border-radius:.7rem}
+.bx-plan .bx-cta{padding:.5rem 1rem;font-size:.85rem;min-height:38px;border-radius:.7rem}
 .bx-plan{padding:.75rem .9rem;border-radius:.9rem}
 .bx-cmp{padding:.9rem 1rem}
 .bx-finalcta{max-width:36rem;padding:1.1rem 1.25rem;border-radius:16px}
@@ -3273,7 +3271,7 @@ function CompareBlock() {
   return (
     <section data-testid="home-compare">
       <h2 className="bx-h2">Dos formas de operar el mismo gráfico</h2>
-      <div className="mt-5 grid md:grid-cols-2 gap-3 md:gap-4">
+      <div className="mt-7 grid md:grid-cols-2 gap-3 md:gap-4">
         <div className="bx-cmp no">
           <h3>Operar sin plan</h3>
           <ul>{CMP_NO.map((t) => <li key={t}><span aria-hidden="true">✕</span>{t}</li>)}</ul>
@@ -3333,7 +3331,7 @@ function HomePage({ setPage, openTool, trades = [] }) {
     { n: 3, name: "VIP", tone: ACCENT, hot: true, go: "signals", title: "Tradea con nosotros", text: "Todas nuestras señales con punto de entrada, stop y take profit, con seguimiento a cada señal desde su activación.", cta: "Acceso al Telegram", href: TELEGRAM_URL, gold: true },
   ];
   return (
-    <div className="space-y-12 md:space-y-16" data-testid="home-page">
+    <div className="space-y-20 md:space-y-28" data-testid="home-page">
       <div className="flex justify-center -mb-2 md:-mb-6 bx-rise" data-testid="market-status">
         <div className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold" style={{ background: "rgba(var(--fg),.06)", border: "1px solid var(--cardline)", color: "var(--cardink)" }}><span className={`bx-dot ${cfd ? "live" : "off"}`} />{cfd ? "Mercado CFD abierto" : "Mercado CFD cerrado · abre el domingo 5:00 PM (NY)"}</div>
       </div>
@@ -3361,7 +3359,7 @@ function HomePage({ setPage, openTool, trades = [] }) {
       <section data-testid="home-path">
         <h2 className="bx-h2">Inicia nivel, nivel por nivel</h2>
         <p className="mt-3 text-base bx-ink2 max-w-xl leading-relaxed">Empieza por la guía gratuita. Cuando quieras ir más a fondo, sigue con el curso o con las señales.</p>
-        <ol className="mt-6 grid md:grid-cols-3 gap-3 md:gap-4 list-none p-0">
+        <ol className="mt-8 grid md:grid-cols-3 gap-3 md:gap-4 list-none p-0">
           {steps.map((s) => (
             <li key={s.n} className="bx-step">
               <div className={`bx-plan h-full ${s.hot ? "hot" : ""}`} data-testid="path-card">
@@ -3394,7 +3392,7 @@ function HomePage({ setPage, openTool, trades = [] }) {
           </div>
           <button type="button" className="bx-ghost px-4 py-2 text-sm font-bold" onClick={() => { setPage("tools"); window.scrollTo(0, 0); }} data-testid="all-tools">Todas las herramientas →</button>
         </div>
-        <div className="mt-5"><ToolCards onPick={openTool} /></div>
+        <div className="mt-7"><ToolCards onPick={openTool} /></div>
       </section>
 
       <FaqHome setPage={setPage} />
@@ -7815,11 +7813,11 @@ export default function App() {
         </div>
       )}
 
-      <main className={`${page === "admin" ? "max-w-6xl" : "max-w-4xl"} mx-auto px-4 py-5 space-y-5`}>
+      <main className={`${page === "admin" ? "max-w-6xl" : "max-w-5xl"} mx-auto px-4 py-6 space-y-6`}>
         {page === "member" && <MemberPage setPage={setPage} />}
         {page === "vip" && <VipPage />}
         {page === "signals" && (
-          <div className="space-y-12 md:space-y-16" data-testid="signals-page">
+          <div className="space-y-16" data-testid="signals-page">
             <ServicesPricing setPage={setPage} kind="CFD" />
             <CompareBlock />
             <p className="text-xs bx-muted max-w-2xl leading-relaxed" data-testid="vip-disclaimer">Las señales son educativas y no constituyen asesoría financiera. Los resultados pasados no garantizan resultados futuros. Opera solo con dinero que puedas permitirte perder.</p>
