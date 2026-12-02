@@ -364,6 +364,17 @@ select.bx-input option{background:var(--c2);color:var(--cardink)}
 .bx-foot{margin-top:1rem;padding:1.25rem 0 1.5rem;text-align:center}
 .bx-foot a{color:var(--ink2);text-decoration:none;padding:.5rem .25rem;display:inline-block}
 .bx-foot a:hover{color:var(--accent)}
+/* Compacto v2 */
+.bx-h2{font-size:1.6rem}
+@media(min-width:768px){.bx-h2{font-size:2.05rem}}
+.bx-cta{padding:.5rem 1rem;font-size:.85rem;min-height:38px;border-radius:.7rem}
+.bx-plan{padding:.75rem .9rem;border-radius:.9rem}
+.bx-cmp{padding:.9rem 1rem}
+.bx-finalcta{max-width:36rem;padding:1.1rem 1.25rem;border-radius:16px}
+@media(min-width:768px){.bx-finalcta{padding:1.3rem 1.6rem}}
+.bx-finalcta .bx-h2{font-size:1.45rem}
+@media(min-width:768px){.bx-finalcta .bx-h2{font-size:1.75rem}}
+.bx-toolcard{flex-direction:row;align-items:center;gap:.75rem}
 /* Menú móvil (hamburguesa) */
 .pz-burger{width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:.75rem;border:1px solid var(--cardline);background:rgba(var(--fg),.05);color:var(--ink);cursor:pointer;transition:background-color .16s,border-color .16s,transform .16s var(--ease)}
 .pz-burger:hover{border-color:var(--accent)}
@@ -3092,12 +3103,13 @@ function ToolCards({ onPick, active }) {
   return (
     <div className="grid sm:grid-cols-2 gap-3">
       {TOOLS.map((t) => (
-        <button key={t.k} type="button" onClick={() => onPick(t.k)} className="bx-plan text-left" data-testid="tool-card" style={active === t.k ? { borderColor: "rgba(33,150,243,.85)" } : undefined}>
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-base" style={{ background: "rgba(33,150,243,.12)", border: "1px solid rgba(33,150,243,.35)" }}>{t.icon}</div>
-          <div className="mt-2.5 text-base font-extrabold text-white leading-snug">{t.name}</div>
-          <p className="mt-1 text-sm bx-ink2 leading-relaxed">{t.text}</p>
-          <div className="flex-1" />
-          <div className="mt-2 text-sm font-bold" style={{ color: ACCENT }}>Abrir calculadora →</div>
+        <button key={t.k} type="button" onClick={() => onPick(t.k)} className="bx-plan bx-toolcard text-left" data-testid="tool-card" style={active === t.k ? { borderColor: "rgba(33,150,243,.85)" } : undefined}>
+          <div className="w-8 h-8 flex-none rounded-lg flex items-center justify-center text-sm" style={{ background: "rgba(33,150,243,.12)", border: "1px solid rgba(33,150,243,.35)" }}>{t.icon}</div>
+          <div className="min-w-0">
+            <div className="text-sm font-extrabold text-white leading-snug">{t.name}</div>
+            <p className="mt-0.5 text-xs bx-ink2 leading-snug">{t.text}</p>
+            <div className="mt-1 text-xs font-bold" style={{ color: ACCENT }}>Abrir calculadora →</div>
+          </div>
         </button>
       ))}
     </div>
@@ -3354,19 +3366,19 @@ function HomePage({ setPage, openTool, trades = [] }) {
             <li key={s.n} className="bx-step">
               <div className={`bx-plan h-full ${s.hot ? "hot" : ""}`} data-testid="path-card">
                 <div className="flex items-center gap-3">
-                  <span className="bx-stepnum" style={{ background: s.tone === GREEN ? GREEN : ACCENT_HEX }}>{s.n}</span>
+                  <span className="bx-stepnum" style={{ width: 26, height: 26, fontSize: ".8rem", background: s.tone === GREEN ? GREEN : ACCENT_HEX }}>{s.n}</span>
                   <span className="text-sm font-bold" style={{ color: s.tone }}>{s.name}</span>
                 </div>
-                <div className="mt-3 text-lg font-extrabold leading-snug" style={{ color: "var(--cardink)" }}>{s.title}</div>
-                <p className="mt-2 text-sm bx-ink2 leading-relaxed">{s.text}</p>
+                <div className="mt-2.5 text-base font-extrabold leading-snug" style={{ color: "var(--cardink)" }}>{s.title}</div>
+                <p className="mt-1.5 text-[13px] bx-ink2 leading-snug">{s.text}</p>
                 <div className="flex-1" />
-                {s.price && <div className="mt-3 bx-num text-3xl font-extrabold leading-none" style={{ color: ACCENT }} data-testid="course-price">{s.price}</div>}
+                {s.price && <div className="mt-2 bx-num text-2xl font-extrabold leading-none" style={{ color: ACCENT }} data-testid="course-price">{s.price}</div>}
                 {s.go ? (
-                  <a href={PAGE_PATHS[s.go]} onClick={(e) => { e.preventDefault(); setPage(s.go); window.scrollTo(0, 0); }} className="mt-4 bx-gold bx-cta" data-testid="home-vip-btn">{s.cta}</a>
+                  <a href={PAGE_PATHS[s.go]} onClick={(e) => { e.preventDefault(); setPage(s.go); window.scrollTo(0, 0); }} className="mt-3 bx-gold bx-cta" data-testid="home-vip-btn">{s.cta}</a>
                 ) : s.gold ? (
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="mt-4 bx-gold bx-cta" data-testid="home-vip-btn">{s.cta}</a>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="mt-3 bx-gold bx-cta" data-testid="home-vip-btn">{s.cta}</a>
                 ) : (
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="mt-4 bx-planbtn bx-cta">{s.cta}</a>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="mt-3 bx-planbtn bx-cta">{s.cta}</a>
                 )}
               </div>
             </li>
@@ -3617,15 +3629,15 @@ function ServicesPricing({ setPage, kind = "CFD" }) {
           ))}
         </ul>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 max-w-2xl">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 max-w-md">
           {plans.map((p, i) => {
             const hot = i === plans.length - 1;
             return (
               <div key={p.name} className={`bx-plan ${hot ? "hot" : ""}`} data-testid="plan-card">
                 <div className="text-sm font-semibold text-white">{p.name}</div>
-                <div className="mt-2 text-3xl md:text-4xl font-extrabold leading-none" style={{ color: ACCENT }}>{fmtMoney(p.amount)}</div>
+                <div className="mt-1.5 text-2xl font-extrabold leading-none" style={{ color: ACCENT }}>{fmtMoney(p.amount)}</div>
                 <div className="flex-1" />
-                <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={`mt-4 ${hot ? "bx-gold" : "bx-planbtn"}`} style={hot ? { padding: ".6rem 1rem", fontSize: ".85rem" } : undefined}>
+                <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={`mt-3 ${hot ? "bx-gold" : "bx-planbtn"}`} style={{ padding: ".45rem .8rem", fontSize: ".8rem" }}>
                   Unirme · {p.name} ↗
                 </a>
               </div>
@@ -7803,7 +7815,7 @@ export default function App() {
         </div>
       )}
 
-      <main className={`${page === "admin" ? "max-w-6xl" : "max-w-5xl"} mx-auto px-4 py-6 space-y-6`}>
+      <main className={`${page === "admin" ? "max-w-6xl" : "max-w-4xl"} mx-auto px-4 py-5 space-y-5`}>
         {page === "member" && <MemberPage setPage={setPage} />}
         {page === "vip" && <VipPage />}
         {page === "signals" && (
