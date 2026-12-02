@@ -6639,9 +6639,9 @@
       "e1": {
         "status": "BE",
         "exit": 27277.25,
-        "pips": 0,
+        "pips": 64.7,
         "tpIdx": null,
-        "reached": null
+        "reached": 0
       },
       "e2": {
         "status": "Pendiente",
@@ -6658,7 +6658,7 @@
       "VIP Signal"
     ],
     "status": "BE",
-    "pips": 0,
-    "r": 0
+    "pips": 64.7,
+    "r": 1
   }
 ]
