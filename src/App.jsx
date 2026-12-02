@@ -355,6 +355,15 @@ select.bx-input option{background:var(--c2);color:var(--cardink)}
 .bx-hbar .bx-navbtn{padding:.3rem .6rem;font-size:.8rem;border-radius:.6rem;min-height:0}
 .bx-hnav .bx-navbtn{min-height:34px}
 .bx-hbar .bx-gold-sm{padding:.3rem .8rem;font-size:.78rem}
+/* Tarjetas y bloques más compactos */
+.bx-plan{padding:.85rem 1rem;border-radius:1rem}
+.bx-cmp{padding:1.1rem 1.15rem;border-radius:18px}
+.bx-cmp h3{margin-bottom:.5rem}
+.bx-finalcta{max-width:46rem;margin-left:auto;margin-right:auto;padding:1.4rem 1.4rem;border-radius:20px}
+@media(min-width:768px){.bx-finalcta{padding:1.75rem 2rem}}
+.bx-foot{margin-top:1rem;padding:1.25rem 0 1.5rem;text-align:center}
+.bx-foot a{color:var(--ink2);text-decoration:none;padding:.5rem .25rem;display:inline-block}
+.bx-foot a:hover{color:var(--accent)}
 /* Menú móvil (hamburguesa) */
 .pz-burger{width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:.75rem;border:1px solid var(--cardline);background:rgba(var(--fg),.05);color:var(--ink);cursor:pointer;transition:background-color .16s,border-color .16s,transform .16s var(--ease)}
 .pz-burger:hover{border-color:var(--accent)}
@@ -3081,14 +3090,14 @@ function RrCalc() {
 }
 function ToolCards({ onPick, active }) {
   return (
-    <div className="grid sm:grid-cols-2 gap-3 md:gap-4">
+    <div className="grid sm:grid-cols-2 gap-3">
       {TOOLS.map((t) => (
         <button key={t.k} type="button" onClick={() => onPick(t.k)} className="bx-plan text-left" data-testid="tool-card" style={active === t.k ? { borderColor: "rgba(33,150,243,.85)" } : undefined}>
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style={{ background: "rgba(33,150,243,.12)", border: "1px solid rgba(33,150,243,.35)" }}>{t.icon}</div>
-          <div className="mt-3 text-base font-extrabold text-white leading-snug">{t.name}</div>
-          <p className="mt-1.5 text-sm bx-ink2 leading-relaxed">{t.text}</p>
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-base" style={{ background: "rgba(33,150,243,.12)", border: "1px solid rgba(33,150,243,.35)" }}>{t.icon}</div>
+          <div className="mt-2.5 text-base font-extrabold text-white leading-snug">{t.name}</div>
+          <p className="mt-1 text-sm bx-ink2 leading-relaxed">{t.text}</p>
           <div className="flex-1" />
-          <div className="mt-3 text-sm font-bold" style={{ color: ACCENT }}>Abrir calculadora →</div>
+          <div className="mt-2 text-sm font-bold" style={{ color: ACCENT }}>Abrir calculadora →</div>
         </button>
       ))}
     </div>
@@ -3252,7 +3261,7 @@ function CompareBlock() {
   return (
     <section data-testid="home-compare">
       <h2 className="bx-h2">Dos formas de operar el mismo gráfico</h2>
-      <div className="mt-7 grid md:grid-cols-2 gap-4 md:gap-5">
+      <div className="mt-5 grid md:grid-cols-2 gap-3 md:gap-4">
         <div className="bx-cmp no">
           <h3>Operar sin plan</h3>
           <ul>{CMP_NO.map((t) => <li key={t}><span aria-hidden="true">✕</span>{t}</li>)}</ul>
@@ -3309,10 +3318,10 @@ function HomePage({ setPage, openTool, trades = [] }) {
   const steps = [
     { n: 1, name: "Gratis", tone: GREEN, title: "La Biblia del Trading", text: "Nuestra guía gratuita en PDF con los conceptos base para operar con claridad y entender dónde está la liquidez.", cta: "Obtener La Biblia", href: BIBLIA_URL },
     { n: 2, name: "El curso", tone: ACCENT, title: "El curso", price: "$299", text: "El curso para traders que, con o sin experiencia, buscan operar con claridad y estrategia institucional: XAUUSD, índices bursátiles y divisas, con estrategias por separado y ordenadas.", cta: "Quiero el curso", href: SITE.join.url },
-    { n: 3, name: "VIP", tone: ACCENT, hot: true, title: "Tradea con nosotros", text: "Todas nuestras señales con punto de entrada, stop y take profit, con seguimiento a cada señal desde su activación.", cta: "Acceso al Telegram", href: TELEGRAM_URL, gold: true },
+    { n: 3, name: "VIP", tone: ACCENT, hot: true, go: "signals", title: "Tradea con nosotros", text: "Todas nuestras señales con punto de entrada, stop y take profit, con seguimiento a cada señal desde su activación.", cta: "Acceso al Telegram", href: TELEGRAM_URL, gold: true },
   ];
   return (
-    <div className="space-y-20 md:space-y-28" data-testid="home-page">
+    <div className="space-y-12 md:space-y-16" data-testid="home-page">
       <div className="flex justify-center -mb-2 md:-mb-6 bx-rise" data-testid="market-status">
         <div className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold" style={{ background: "rgba(var(--fg),.06)", border: "1px solid var(--cardline)", color: "var(--cardink)" }}><span className={`bx-dot ${cfd ? "live" : "off"}`} />{cfd ? "Mercado CFD abierto" : "Mercado CFD cerrado · abre el domingo 5:00 PM (NY)"}</div>
       </div>
@@ -3340,7 +3349,7 @@ function HomePage({ setPage, openTool, trades = [] }) {
       <section data-testid="home-path">
         <h2 className="bx-h2">Inicia nivel, nivel por nivel</h2>
         <p className="mt-3 text-base bx-ink2 max-w-xl leading-relaxed">Empieza por la guía gratuita. Cuando quieras ir más a fondo, sigue con el curso o con las señales.</p>
-        <ol className="mt-8 grid md:grid-cols-3 gap-4 md:gap-5 list-none p-0">
+        <ol className="mt-6 grid md:grid-cols-3 gap-3 md:gap-4 list-none p-0">
           {steps.map((s) => (
             <li key={s.n} className="bx-step">
               <div className={`bx-plan h-full ${s.hot ? "hot" : ""}`} data-testid="path-card">
@@ -3348,22 +3357,22 @@ function HomePage({ setPage, openTool, trades = [] }) {
                   <span className="bx-stepnum" style={{ background: s.tone === GREEN ? GREEN : ACCENT_HEX }}>{s.n}</span>
                   <span className="text-sm font-bold" style={{ color: s.tone }}>{s.name}</span>
                 </div>
-                <div className="mt-4 text-xl font-extrabold leading-snug" style={{ color: "var(--cardink)" }}>{s.title}</div>
-                <p className="mt-3 text-sm bx-ink2 leading-relaxed">{s.text}</p>
+                <div className="mt-3 text-lg font-extrabold leading-snug" style={{ color: "var(--cardink)" }}>{s.title}</div>
+                <p className="mt-2 text-sm bx-ink2 leading-relaxed">{s.text}</p>
                 <div className="flex-1" />
-                {s.price && <div className="mt-5 bx-num text-4xl font-extrabold leading-none" style={{ color: ACCENT }} data-testid="course-price">{s.price}</div>}
-                {s.gold ? (
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="mt-5 bx-gold bx-cta" data-testid="home-vip-btn">{s.cta}</a>
+                {s.price && <div className="mt-3 bx-num text-3xl font-extrabold leading-none" style={{ color: ACCENT }} data-testid="course-price">{s.price}</div>}
+                {s.go ? (
+                  <a href={PAGE_PATHS[s.go]} onClick={(e) => { e.preventDefault(); setPage(s.go); window.scrollTo(0, 0); }} className="mt-4 bx-gold bx-cta" data-testid="home-vip-btn">{s.cta}</a>
+                ) : s.gold ? (
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="mt-4 bx-gold bx-cta" data-testid="home-vip-btn">{s.cta}</a>
                 ) : (
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="mt-5 bx-planbtn bx-cta">{s.cta}</a>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="mt-4 bx-planbtn bx-cta">{s.cta}</a>
                 )}
               </div>
             </li>
           ))}
         </ol>
       </section>
-
-      <CompareBlock />
 
       <section id="herramientas" className="scroll-mt-6" data-testid="home-tools">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -3373,7 +3382,7 @@ function HomePage({ setPage, openTool, trades = [] }) {
           </div>
           <button type="button" className="bx-ghost px-4 py-2 text-sm font-bold" onClick={() => { setPage("tools"); window.scrollTo(0, 0); }} data-testid="all-tools">Todas las herramientas →</button>
         </div>
-        <div className="mt-7"><ToolCards onPick={openTool} /></div>
+        <div className="mt-5"><ToolCards onPick={openTool} /></div>
       </section>
 
       <FaqHome setPage={setPage} />
@@ -3588,7 +3597,7 @@ function ServicesPricing({ setPage, kind = "CFD" }) {
   const intro = syn
     ? "Compra directa del pase VIP para la comunidad donde operamos sintéticos en Deriv y Weltrade."
     : "Canal de señales donde operamos los dos activos más volátiles y lucrativos del mercado con precisión quirúrgica: NAS100 & XAUUSD.";
-  const plans = syn ? SYN_PLANS : SITE.plans;
+  const plans = syn ? SYN_PLANS : SITE.plans.filter((p) => p.months !== 3); // el plan de 3 meses ya no se ofrece
   const bullets = syn
     ? ["De 3 a 5 señales diarias con entrada, Stop Loss y Take Profit", "Seguimiento de cada señal con indicaciones", "Meta semanal de 1000 a 1500 pips", "Curso estratégico", "1 Reto flipping al mes"]
     : ["De 2 a 3 señales diarias con entrada, Stop Loss y múltiples Take Profits", "Seguimiento en tiempo real: parciales, Breakeven y cierres anticipados", "Sesiones de Asia y New York", "Gestión de riesgo recomendada"];
@@ -3608,14 +3617,13 @@ function ServicesPricing({ setPage, kind = "CFD" }) {
           ))}
         </ul>
 
-        <div className={`mt-6 grid gap-3 md:gap-4 ${syn ? "sm:grid-cols-2 max-w-2xl" : "sm:grid-cols-3"}`}>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 max-w-2xl">
           {plans.map((p, i) => {
             const hot = i === plans.length - 1;
             return (
               <div key={p.name} className={`bx-plan ${hot ? "hot" : ""}`} data-testid="plan-card">
                 <div className="text-sm font-semibold text-white">{p.name}</div>
                 <div className="mt-2 text-3xl md:text-4xl font-extrabold leading-none" style={{ color: ACCENT }}>{fmtMoney(p.amount)}</div>
-                {p.perk && !syn && <div className="mt-3 text-[11px] font-bold leading-snug tracking-wide" style={{ color: "var(--cardink)" }} data-testid="plan-perk">{p.perk}</div>}
                 <div className="flex-1" />
                 <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={`mt-4 ${hot ? "bx-gold" : "bx-planbtn"}`} style={hot ? { padding: ".6rem 1rem", fontSize: ".85rem" } : undefined}>
                   Unirme · {p.name} ↗
@@ -3626,8 +3634,6 @@ function ServicesPricing({ setPage, kind = "CFD" }) {
         </div>
 
       </section>
-      <SignalShowcase kind={kind} />
-
     </div>
   );
 }
@@ -7066,7 +7072,77 @@ button.underline{background:none;border:0;padding:0;cursor:pointer}
 .yo-toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:90;background:#1E222D;border:1px solid #2196F3;color:#fff;padding:.6rem 1rem;border-radius:.75rem;font-size:.85rem;max-width:92vw}
 `;
 
-const PAGE_PATHS = { links: "/", home: "/home", member: "/mi-acceso", track: "/track-record", signals: "/vip", vip: "/vip-gratis", tools: "/herramientas", admin: "/elpatron", yotrader: "/yotrader" }; // el panel de administración vive en /elpatron
+const PAGE_PATHS = { links: "/", home: "/home", member: "/mi-acceso", track: "/track-record", signals: "/vip", vip: "/vip-gratis", tools: "/herramientas", admin: "/elpatron", yotrader: "/yotrader", terms: "/terms", privacy: "/privacy" }; // el panel de administración vive en /elpatron
+/* ----------------------------- Páginas legales (/terms · /privacy) ----------------------------- */
+const LEGAL_DATE = "1 de diciembre de 2026";
+const LEGAL_TERMS = [
+  ["1. Quiénes somos y qué aceptas", ["PRECISION ZONE FX (“nosotros”) es un proyecto de educación sobre trading que ofrece contenido formativo, herramientas de cálculo, un registro público de resultados y un canal de comunicación para miembros. Al usar este sitio aceptas estos Términos de Servicio. Si no estás de acuerdo, no uses el sitio."]],
+  ["2. Contenido educativo, no asesoría financiera", [
+    "Todo lo que publicamos (señales, análisis, cursos, guías, calculadoras, ejemplos y comentarios) es únicamente educativo e informativo. No es asesoría financiera, de inversión, legal ni fiscal, ni una recomendación personalizada de comprar o vender ningún instrumento.",
+    "No somos un asesor de inversiones ni un corredor (broker) y no gestionamos fondos de terceros. Tú decides, bajo tu propia responsabilidad, si operas, cuándo y con qué tamaño."]],
+  ["3. Riesgo de operar", [
+    "Operar con productos apalancados (CFDs, divisas, oro, índices e índices sintéticos) implica un alto riesgo y puede resultar en la pérdida total del capital. No es adecuado para todas las personas.",
+    "Los resultados pasados no garantizan resultados futuros. No prometemos ni garantizamos ganancias, porcentajes de acierto ni rentabilidades. Opera solo con dinero que puedas permitirte perder."]],
+  ["4. Señales y track record", [
+    "Las señales y los resultados que mostramos reflejan nuestra operativa y pueden diferir de lo que tú obtengas por diferencias de precio, spread, comisiones, deslizamiento (slippage), horario, tamaño de posición o ejecución. Los datos pueden contener errores o actualizarse con retraso.",
+    "Los porcentajes, pips, R y estadísticas son métricas descriptivas del pasado, no proyecciones."]],
+  ["5. Membresías, accesos y pagos", [
+    "El acceso VIP y a los contenidos de pago se activa de forma manual tras confirmar el pago y es personal e intransferible. Cada mes cuenta 31 días completos. Al vencer el plazo, el acceso se cierra salvo renovación.",
+    "Los pagos se coordinan por Telegram y se hacen a terceros procesadores o métodos que te indicaremos. Por tratarse de contenido digital de acceso inmediato, los pagos no son reembolsables una vez activado el acceso, salvo que la ley aplicable disponga otra cosa o que nosotros lo aceptemos por escrito.",
+    "Podemos suspender o cancelar un acceso, sin reembolso, si compartes tu cuenta, redistribuyes el contenido o incumples estos términos."]],
+  ["6. Propiedad intelectual", ["El contenido del sitio, los cursos, el material, los textos, las marcas, los logotipos y el diseño pertenecen a PRECISION ZONE FX o a sus licenciantes. Puedes usarlos para tu aprendizaje personal. No puedes copiarlos, revenderlos, grabarlos, compartirlos ni publicarlos sin nuestra autorización escrita."]],
+  ["7. Uso aceptable", ["No puedes intentar acceder sin autorización a cuentas o paneles, vulnerar la seguridad del sitio, extraer datos de forma automatizada, suplantar a otra persona ni usar el sitio con fines ilegales o para engañar a otros."]],
+  ["8. Enlaces y servicios de terceros", ["El sitio enlaza a servicios de terceros (por ejemplo Telegram, redes sociales, brokers, empresas de fondeo, TradingView o videos alojados en Google Drive). Algunos enlaces pueden ser de afiliado: si abres una cuenta por ellos podemos recibir una comisión sin costo extra para ti. No controlamos esos servicios ni somos responsables de sus condiciones, productos o resultados."]],
+  ["9. Sin garantías y límite de responsabilidad", [
+    "El sitio y su contenido se ofrecen “tal cual” y “según disponibilidad”, sin garantías de ningún tipo, incluida la disponibilidad ininterrumpida o la ausencia de errores.",
+    "En la máxima medida permitida por la ley, PRECISION ZONE FX y sus responsables no responden por pérdidas, daños directos o indirectos, pérdidas de capital o de oportunidades derivadas del uso del sitio, de las señales o de decisiones de trading tomadas con base en ellos."]],
+  ["10. Cambios", ["Podemos actualizar estos términos y el sitio en cualquier momento. La versión vigente es la publicada aquí, con su fecha. Si sigues usando el sitio después de un cambio, lo aceptas."]],
+  ["11. Ley aplicable y contacto", ["Estos términos se rigen por las leyes aplicables en la jurisdicción donde PRECISION ZONE FX tiene su domicilio. Para cualquier duda escríbenos por Telegram en @precisionzonefx."]],
+];
+const LEGAL_PRIVACY = [
+  ["1. Resumen", ["Recopilamos lo mínimo necesario para que el sitio funcione. No vendemos tus datos. No usamos el sitio para publicidad personalizada. Esta política explica qué datos se tratan, para qué y qué control tienes."]],
+  ["2. Qué datos tratamos", [
+    "Navegación y calculadoras: las calculadoras de tamaño de posición y de riesgo/beneficio se ejecutan en tu navegador; los números que escribes no se envían a nuestros servidores.",
+    "Membresía (Mi Acceso): para activar y verificar un acceso VIP tratamos tu nombre, tu usuario de Telegram o teléfono y el plan y las fechas de tu acceso. Tu contraseña no se guarda en texto claro: se transforma con un algoritmo de derivación de claves (PBKDF2) y el identificador público se guarda como una huella (hash), no en claro.",
+    "Comunicación: si nos escribes por Telegram u otra red social, ese servicio trata tus datos según sus propias políticas y nosotros vemos lo que decidas compartir.",
+    "Pagos: se coordinan por Telegram o por el método que te indiquemos. No guardamos números de tarjeta ni datos bancarios en este sitio."]],
+  ["3. Datos guardados en tu dispositivo", [
+    "Para recordar tu sesión y tus preferencias usamos el almacenamiento del navegador (localStorage y sessionStorage) y, en algunas herramientas, IndexedDB. Por ejemplo: tu sesión de Mi Acceso (si eliges que te recuerde), el avance de listas y los datos de herramientas de seguimiento personales.",
+    "Estos datos viven solo en tu dispositivo. Puedes borrarlos en cualquier momento desde los ajustes de tu navegador o cerrando sesión. No usamos cookies publicitarias."]],
+  ["4. Para qué los usamos", ["Para dar acceso a los contenidos de pago, verificar y renovar membresías, mostrar el sitio y sus estadísticas, atender tus consultas, mantener la seguridad y cumplir obligaciones legales. No tomamos decisiones automatizadas que te afecten legalmente."]],
+  ["5. Con quién se comparten", [
+    "El sitio funciona con proveedores de infraestructura: alojamiento (Vercel), almacenamiento de los datos del sitio (GitHub) y contenido incrustado, como videos de Google Drive, fuentes tipográficas o el calendario económico. Esos proveedores pueden recibir datos técnicos como tu dirección IP y tipo de navegador al cargar el contenido.",
+    "No vendemos ni alquilamos tus datos personales. Solo los divulgaremos si la ley o una autoridad competente lo exige."]],
+  ["6. Conservación", ["Conservamos los datos de membresía mientras tu acceso esté activo y durante el tiempo razonable posterior para gestionar renovaciones, cobros o disputas. Los datos guardados en tu navegador permanecen hasta que los borres."]],
+  ["7. Seguridad", ["Aplicamos medidas razonables para proteger la información (contraseñas derivadas, identificadores con huella, cifrado de los datos sensibles del panel y conexiones HTTPS). Ningún sistema es 100 % seguro y no podemos garantizarlo; protege tu contraseña y no la compartas."]],
+  ["8. Tus derechos", ["Según donde vivas, puedes pedir acceso, corrección o eliminación de tus datos, o retirar tu consentimiento. Escríbenos por Telegram a @precisionzonefx y los atenderemos en un plazo razonable. Eliminar tus datos de membresía implicará cerrar tu acceso."]],
+  ["9. Menores de edad", ["El sitio está dirigido a personas mayores de 18 años. No recopilamos de forma consciente datos de menores. Si crees que un menor nos ha dado datos, avísanos para eliminarlos."]],
+  ["10. Cambios y contacto", ["Podemos actualizar esta política; la versión vigente es la publicada aquí, con su fecha. Para cualquier duda: Telegram @precisionzonefx."]],
+];
+function LegalPage({ kind, setPage }) {
+  const isT = kind === "terms";
+  const sections = isT ? LEGAL_TERMS : LEGAL_PRIVACY;
+  useEffect(() => { document.title = `${isT ? "Terms of Service" : "Privacy Policy"} · PRECISION ZONE FX`; return () => { document.title = "PRECISION ZONE FX · Track Record"; }; }, [isT]);
+  return (
+    <article className="max-w-3xl mx-auto bx-card p-5 md:p-7 space-y-4" data-testid={`legal-${kind}`}>
+      <div>
+        <div className="bx-kicker">Legal</div>
+        <h1 className="mt-2 bx-display text-3xl md:text-4xl" style={{ color: "var(--cardink)" }}>{isT ? "TERMS OF SERVICE" : "PRIVACY POLICY"}</h1>
+        <p className="mt-1 text-sm bx-muted">{isT ? "Términos de Servicio" : "Política de Privacidad"} · PRECISION ZONE FX · Última actualización: {LEGAL_DATE}</p>
+      </div>
+      {sections.map(([h, ps]) => (
+        <section key={h}>
+          <h2 className="text-base font-extrabold text-white">{h}</h2>
+          {ps.map((p, i) => <p key={i} className="mt-1.5 text-sm bx-ink2 leading-relaxed">{p}</p>)}
+        </section>
+      ))}
+      <div className="pt-1">
+        <button type="button" className="bx-ghost px-4 py-2 text-sm font-bold" onClick={() => { setPage("home"); window.scrollTo(0, 0); }}>← Volver al inicio</button>
+      </div>
+    </article>
+  );
+}
+
 const TOOL_PATHS = { size: "/herramientas/calculadora-posicion", rr: "/herramientas/calculadora-riesgo-beneficio" };
 const toolFromPath = () => {
   try {
@@ -7673,7 +7749,7 @@ export default function App() {
           </div>
 
           <nav className="bx-hnav hidden md:flex order-3 md:order-2 w-full md:w-auto md:mr-auto md:ml-3" data-testid="main-nav" aria-label="Principal">
-            <button onClick={() => goSection("senales")} className={`bx-navbtn ${page === "signals" ? "on" : ""}`} aria-current={page === "signals" ? "page" : undefined} data-testid="signals-menu">Señales</button>
+            <button onClick={() => goSection("senales")} className={`bx-navbtn ${page === "signals" ? "on" : ""}`} aria-current={page === "signals" ? "page" : undefined} data-testid="signals-menu">VIP</button>
             <button onClick={() => goSection("herramientas")} className={`bx-navbtn ${page === "tools" ? "on" : ""}`} aria-current={page === "tools" ? "page" : undefined}>Herramientas</button>
             {[["track", "Track Record"], ...(isAdmin ? [["admin", "Panel Admin"]] : [])].map(([k, l]) => (
               <button key={k} onClick={() => setPage(k)} className={`bx-navbtn ${page === k ? "on" : ""}`} aria-current={page === k ? "page" : undefined}>{l}</button>
@@ -7700,7 +7776,7 @@ export default function App() {
           </div>
           <nav className="pz-menu-list" aria-label="Principal">
             {[
-              ["Señales", () => goSection("senales")],
+              ["VIP", () => goSection("senales")],
               ["Herramientas", () => goSection("herramientas")],
               ["Track Record", () => setPage("track")],
               ["VIP gratis", () => setPage("vip")],
@@ -7730,7 +7806,14 @@ export default function App() {
       <main className={`${page === "admin" ? "max-w-6xl" : "max-w-5xl"} mx-auto px-4 py-6 space-y-6`}>
         {page === "member" && <MemberPage setPage={setPage} />}
         {page === "vip" && <VipPage />}
-        {page === "signals" && <section data-testid="signals-page"><ServicesPricing setPage={setPage} kind="CFD" /></section>}
+        {page === "signals" && (
+          <div className="space-y-12 md:space-y-16" data-testid="signals-page">
+            <ServicesPricing setPage={setPage} kind="CFD" />
+            <CompareBlock />
+            <p className="text-xs bx-muted max-w-2xl leading-relaxed" data-testid="vip-disclaimer">Las señales son educativas y no constituyen asesoría financiera. Los resultados pasados no garantizan resultados futuros. Opera solo con dinero que puedas permitirte perder.</p>
+          </div>
+        )}
+        {(page === "terms" || page === "privacy") && <LegalPage kind={page} setPage={setPage} />}
         {page === "tools" && <ToolsPage tool={tool} openTool={openTool} setPage={setPage} />}
         {page === "home" && <HomePage trades={visible} setPage={setPage} openTool={openTool} />}
         {page === "track" && (<>
@@ -7967,40 +8050,11 @@ export default function App() {
 
         {/* ------------------------- FOOTER ------------------------- */}
         <footer className="bx-foot bx-ink2" data-testid="site-footer">
-          {page !== "admin" && (<>
-            <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
-              <div>
-                <div className="flex items-center gap-2"><img src={LOGO} alt="" className="w-7 h-7 object-contain" /><span className="bx-display text-lg" style={{ color: "var(--ink)" }}>PRECISION <span style={{ color: ACCENT }}>ZONE FX</span></span></div>
-                <p className="mt-3 text-sm leading-relaxed max-w-xs">Señales, educación y herramientas para operar con un plan.</p>
-              </div>
-              <nav aria-label="Explorar">
-                <h4>Explorar</h4>
-                <ul>
-                  <li><button type="button" onClick={() => { setPage("track"); window.scrollTo(0, 0); }}>Track Record</button></li>
-                  <li><button type="button" onClick={openAccess} data-testid="footer-member">Mi Acceso</button></li>
-                  <li><button type="button" onClick={() => goSection("herramientas")}>Herramientas</button></li>
-                  <li><button type="button" onClick={() => goSection("senales")}>Señales</button></li>
-                </ul>
-              </nav>
-              <div>
-                <h4>Comunidad</h4>
-                <ul>
-                  <li><a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">Telegram @precisionzonefx</a></li>
-                  <li><a href="https://instagram.com/precisionzone.fx" target="_blank" rel="noopener noreferrer">Instagram @precisionzone.fx</a></li>
-                  <li><a href="https://www.tiktok.com/@precisionzonefx" target="_blank" rel="noopener noreferrer">TikTok @precisionzonefx</a></li>
-                  <li><a href="https://www.youtube.com/@precisionzonefx" target="_blank" rel="noopener noreferrer">YouTube @precisionzonefx</a></li>
-                </ul>
-              </div>
-              <div>
-                <h4>Legal</h4>
-                <p className="text-sm leading-relaxed">Contenido educativo. No es asesoría financiera.</p>
-              </div>
-            </div>
-            <p className="mt-8 text-xs leading-relaxed max-w-4xl" data-testid="risk-disclaimer">
-              El trading es una actividad de alto riesgo. Operar con productos apalancados (CFDs, divisas, índices sintéticos) puede resultar en la pérdida de todo el capital invertido y no es adecuado para todos los inversores. Su dinero está en riesgo. Los resultados pasados no garantizan resultados futuros. Todo el contenido de este sitio es educativo y no constituye asesoramiento financiero.
-            </p>
-          </>)}
-          <div className="mt-6 text-xs bx-num">© {new Date().getFullYear()} {BRAND}</div>
+          <nav className="flex items-center justify-center gap-3 text-xs" aria-label="Legal">
+            <a href={PAGE_PATHS.terms} onClick={(e) => { e.preventDefault(); setPage("terms"); window.scrollTo(0, 0); }} data-testid="footer-terms">Terms of Service</a>
+            <span aria-hidden="true" className="bx-muted">|</span>
+            <a href={PAGE_PATHS.privacy} onClick={(e) => { e.preventDefault(); setPage("privacy"); window.scrollTo(0, 0); }} data-testid="footer-privacy">Privacy Policy</a>
+          </nav>
         </footer>
       </main>
 
