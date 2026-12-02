@@ -6743,7 +6743,7 @@
     "discarded": false,
     "raw": "Gold 🏆\nPair: XAUUSD 📊\nSide: Short / Sell Limit\nEntry: 3661\nTP: 3616\nSL: 3669\nNote: past profits do not predict future profits \nRisk 0.5-1-2% \n\nTP1 3656 50pips ✅\nTP2 3651 100pips ✅\nTP3 3646 150pips ✅\n\nUse Proper Risk Management",
     "notes": "",
-    "mgmt": "Mantemeos runners con sl en precio de entrada y tp final indicado 3616",
+    "mgmt": "Mantemeos runners con sl en precio de entrada y tp final indicado 3616 | Entrada termino cerrando en BE",
     "tags": [
       "VIP Signal"
     ],
