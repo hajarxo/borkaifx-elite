@@ -373,6 +373,10 @@ select.bx-input option{background:var(--c2);color:var(--cardink)}
 .bx-finalcta .bx-h2{font-size:1.45rem}
 @media(min-width:768px){.bx-finalcta .bx-h2{font-size:1.75rem}}
 .bx-toolcard{flex-direction:row;align-items:center;gap:.75rem}
+/* Cajas compactas también en el panel de admin y en Mi Acceso */
+.bx-card{border-radius:1rem}
+.bx-card.p-4{padding:.75rem .85rem}.bx-card.p-5{padding:.85rem .95rem}.bx-card.p-6{padding:.95rem 1.05rem}
+@media(min-width:768px){.bx-card[class~="md:p-5"]{padding:.9rem 1rem}.bx-card[class~="md:p-6"]{padding:1rem 1.1rem}.bx-card[class~="md:p-7"]{padding:1.1rem 1.25rem}}
 /* Menú móvil (hamburguesa) */
 .pz-burger{width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:.75rem;border:1px solid var(--cardline);background:rgba(var(--fg),.05);color:var(--ink);cursor:pointer;transition:background-color .16s,border-color .16s,transform .16s var(--ease)}
 .pz-burger:hover{border-color:var(--accent)}
@@ -386,7 +390,15 @@ select.bx-input option{background:var(--c2);color:var(--cardink)}
 .pz-menu-cta{padding:1.5rem 1rem 2rem}
 .pz-menu-foot{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-top:1.6rem}
 .pz-menu-foot a{color:var(--ink2);font-size:.95rem;text-decoration:none}
-@media(min-width:768px){.pz-hb,.pz-menu{display:none!important}}
+.pz-scrim{position:fixed;inset:0;z-index:89;background:rgba(5,7,12,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:pzov .2s both}
+.pz-menu{inset:0 0 auto 0;max-height:100dvh;background:linear-gradient(180deg,rgba(18,22,32,.78),rgba(12,15,22,.74));-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border-bottom:1px solid rgba(var(--fg),.14);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(var(--fg),.08)}
+.pz-menu-bar{padding:.7rem 1rem;border-bottom:1px solid rgba(var(--fg),.10)}
+.pz-menu-list{padding:.2rem 1rem 0}
+.pz-menu-item{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2);padding:1.3rem .1rem;border-bottom:1px solid rgba(var(--fg),.10)}
+.pz-menu-item svg{display:none}
+.pz-menu-item:hover,.pz-menu-item:active{color:var(--ink)}
+.pz-menu-cta{padding:1.1rem 1rem 1.4rem}
+@media(min-width:768px){.pz-hb,.pz-menu,.pz-scrim{display:none!important}}
 @media(max-width:767px){.bx-hnav{display:none!important}}
 @keyframes pzmenu{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.pz-menu{animation:none}}
@@ -3357,7 +3369,7 @@ function HomePage({ setPage, openTool, trades = [] }) {
       </section>
 
       <section data-testid="home-path">
-        <h2 className="bx-h2">Inicia nivel, nivel por nivel</h2>
+        <h2 className="bx-h2">Inicia nivel por nivel</h2>
         <p className="mt-3 text-base bx-ink2 max-w-xl leading-relaxed">Empieza por la guía gratuita. Cuando quieras ir más a fondo, sigue con el curso o con las señales.</p>
         <ol className="mt-8 grid md:grid-cols-3 gap-3 md:gap-4 list-none p-0">
           {steps.map((s) => (
@@ -3397,13 +3409,6 @@ function HomePage({ setPage, openTool, trades = [] }) {
 
       <FaqHome setPage={setPage} />
 
-      <section className="bx-finalcta" data-testid="home-final-cta">
-        <h2 className="bx-h2">Empieza con La Biblia del Trading</h2>
-        <p className="mt-3 text-base bx-ink2 max-w-xl leading-relaxed">Nuestro recurso gratuito con los conceptos que necesitas para empezar a operar con un plan. Sin costo.</p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <a href={BIBLIA_URL} target="_blank" rel="noopener noreferrer" className="bx-gold bx-cta" data-testid="biblia-cta">Obtener La Biblia del Trading</a>
-        </div>
-      </section>
     </div>
   );
 }
@@ -7774,6 +7779,8 @@ export default function App() {
       </header>
 
       {menuOpen && (
+        <>
+        <div className="pz-scrim md:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />
         <div id="pz-mobile-menu" className="pz-menu md:hidden" role="dialog" aria-modal="true" aria-label="Menú principal" data-testid="mobile-menu">
           <div className="pz-menu-bar">
             <a href={PAGE_PATHS.home} onClick={(e) => { e.preventDefault(); setMenuOpen(false); setPage("home"); window.scrollTo(0, 0); }} className="flex items-center gap-2" style={{ textDecoration: "none" }} aria-label="Ir al inicio">
@@ -7803,9 +7810,10 @@ export default function App() {
             {isAdmin && <button type="button" className="bx-ghost-page w-full mt-3" onClick={() => { setMenuOpen(false); logout(); }}>Salir de Admin</button>}
           </div>
         </div>
+        </>
       )}
 
-      <Ticker />
+      {page !== "member" && page !== "admin" && <Ticker />}
 
       {cloudState === "error" && (
         <div className="text-center text-xs py-2 px-4 bg-[#9598A1]/20 text-[#9598A1]">
@@ -7813,7 +7821,7 @@ export default function App() {
         </div>
       )}
 
-      <main className={`${page === "admin" ? "max-w-6xl" : "max-w-5xl"} mx-auto px-4 py-6 space-y-6`}>
+      <main className={`max-w-5xl mx-auto px-4 py-6 space-y-6`}>
         {page === "member" && <MemberPage setPage={setPage} />}
         {page === "vip" && <VipPage />}
         {page === "signals" && (
@@ -8065,6 +8073,7 @@ export default function App() {
             <span aria-hidden="true" className="bx-muted">|</span>
             <a href={PAGE_PATHS.privacy} onClick={(e) => { e.preventDefault(); setPage("privacy"); window.scrollTo(0, 0); }} data-testid="footer-privacy">Privacy Policy</a>
           </nav>
+          <p className="mt-1 text-[11px] bx-muted text-center">Contenido educativo. No es asesoría financiera.</p>
         </footer>
       </main>
 
