@@ -6798,52 +6798,6 @@
     "r": 1.88
   },
   {
-    "id": "6idfzyvymx7mmucw",
-    "date": "2026-12-03",
-    "category": "CFD",
-    "sub": "Oro/Metales",
-    "broker": "",
-    "trader": "Daniela",
-    "asset": "XAUUSD",
-    "direction": "SELL",
-    "entry1": 3757.53,
-    "entry2": "",
-    "activation": "E1",
-    "sl": 3772.69,
-    "tps": [
-      3747.53,
-      3742.53,
-      3737.53,
-      "OPEN"
-    ],
-    "pipSize": 0.1,
-    "legs": {
-      "e1": {
-        "status": "TP",
-        "exit": 3747.53,
-        "pips": 100,
-        "tpIdx": 0,
-        "reached": null
-      },
-      "e2": {
-        "status": "Pendiente",
-        "exit": "",
-        "pips": "",
-        "tpIdx": null
-      }
-    },
-    "discarded": false,
-    "raw": "Gold 🏆\nPair: XAUUSD 📊\nSide: Short / Sell Limit\nEntry: 3757.53\nTP: Open\nSL: 3772.69\nNote: past profits do not predict future profits \nRisk 0.5-1-2% \n\nTP1 3747.53 100pips ✅\nTP2 3742.53 150pips ✅\nTP3 3737.53 200pips ✅\nTP4 (Open) 3649.00 1085pips ✅\n\nUse Proper Risk Management",
-    "notes": "",
-    "mgmt": "",
-    "tags": [
-      "VIP Signal"
-    ],
-    "status": "TP",
-    "pips": 100,
-    "r": 0.66
-  },
-  {
     "id": "jhbnfgynmx7qqau3",
     "date": "2026-12-03",
     "category": "CFD",
