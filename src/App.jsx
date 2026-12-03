@@ -3285,7 +3285,6 @@ const HOME_FAQ = [
   { q: "¿Sirve si estoy empezando?", a: "Sí. La guía gratuita y el curso están pensados para traders con o sin experiencia. Cada señal trae entrada, stop y take profit definidos, y en la sección de conceptos puedes repasar la lógica de cada movimiento." },
   { q: "¿Qué activos se operan?", a: "En CFDs: oro (XAUUSD), índices como NAS100 y divisas. Por separado, índices sintéticos en Deriv y Weltrade." },
   { q: "¿Cómo verifico los resultados?", a: "En Track Record está cada operación publicada, con su fecha, su entrada y su resultado. Puedes filtrar por mes y por mercado." },
-  { q: "¿Cómo entro al VIP sin pagar el pase?", a: "Abres una cuenta en uno de los brokers afiliados con nuestro enlace, haces el depósito mínimo y verificas tu cuenta por WhatsApp. Los pasos están en la página VIP gratis.", link: "vip" },
   { q: "¿Esto es asesoría financiera?", a: "No. Todo el contenido es educativo. Operar con apalancamiento puede hacerte perder todo el capital, y los resultados pasados no garantizan resultados futuros." },
 ];
 function FaqHome({ setPage }) {
@@ -6865,7 +6864,6 @@ export default function App() {
               ["VIP", () => goSection("senales")],
               ["Herramientas", () => goSection("herramientas")],
               ["Track Record", () => setPage("track")],
-              ["VIP gratis", () => setPage("vip")],
               ...(isAdmin ? [["Panel Admin", () => setPage("admin")]] : []),
             ].map(([label, fn]) => (
               <button key={label} type="button" className="pz-menu-item" onClick={() => { setMenuOpen(false); fn(); }}>
