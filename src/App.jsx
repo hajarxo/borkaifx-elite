@@ -3327,11 +3327,11 @@ function HomePage({ setPage, openTool, trades = [] }) {
     { n: 3, name: "VIP", tone: ACCENT, hot: true, go: "signals", title: "Tradea con nosotros", text: "Todas nuestras señales con punto de entrada, stop y take profit, con seguimiento a cada señal desde su activación.", cta: "Acceso al Telegram", href: TELEGRAM_URL, gold: true },
   ];
   return (
-    <div className="space-y-20 md:space-y-28" data-testid="home-page">
+    <div className="space-y-10 md:space-y-14" data-testid="home-page">
       <div className="flex justify-center -mb-2 md:-mb-6 bx-rise" data-testid="market-status">
         <div className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold" style={{ background: "rgba(var(--fg),.06)", border: "1px solid var(--cardline)", color: "var(--cardink)" }}><span className={`bx-dot ${cfd ? "live" : "off"}`} />{cfd ? "Mercado CFD abierto" : "Mercado CFD cerrado · abre el domingo 5:00 PM (NY)"}</div>
       </div>
-      <section data-testid="home-hero" className="bx-hero grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] gap-10 md:gap-14 items-center pt-4 md:pt-12">
+      <section data-testid="home-hero" className="bx-hero grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] gap-8 md:gap-10 items-center pt-0 md:pt-4">
         <div>
           <h1 className="bx-display bx-hero1 bx-rise" style={{ color: "var(--cardink)", "--d": "0ms" }}>
             <span>SI NO SABES DONDE ESTA LA LIQUIDEZ EN EL GRAFICO, </span>
