@@ -7319,7 +7319,7 @@
       "e1": {
         "status": "TP",
         "exit": "OPEN",
-        "pips": "",
+        "pips": 620,
         "tpIdx": 3,
         "reached": null
       },
@@ -7337,9 +7337,9 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "BE",
-    "pips": 0,
-    "r": 0
+    "status": "TP",
+    "pips": 620,
+    "r": 4.77
   },
   {
     "id": "dsdrg6q7mx95g9rd",
