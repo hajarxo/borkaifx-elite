@@ -7026,6 +7026,50 @@
     "r": 0.66
   },
   {
+    "id": "n14g2c01mx7mmksw",
+    "date": "2026-12-03",
+    "category": "CFD",
+    "sub": "Forex",
+    "broker": "",
+    "trader": "Daniela",
+    "asset": "GBPUSD",
+    "direction": "BUY",
+    "entry1": 1.295,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 1.293,
+    "tps": [
+      1.297,
+      1.3095,
+      "OPEN"
+    ],
+    "pipSize": 0.0001,
+    "legs": {
+      "e1": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": true,
+    "raw": "Forex 💱\nPair: GBPUSD 📊\nSide: Long / Buy Limit\nEntry: 1.29500\nTP: Open\nSL: 1.29300\nNote: past profits do not predict future profits \nRisk 0.5-1-2% \n\nTP1 1.29700 20pips ✅\nTP2 1.30950 145pips ✅\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "Descartada",
+    "pips": 0,
+    "r": 0
+  },
+  {
     "id": "pas9ggaumx7qsduq",
     "date": "2026-12-03",
     "category": "CFD",
