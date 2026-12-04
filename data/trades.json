@@ -7318,9 +7318,9 @@
     "legs": {
       "e1": {
         "status": "TP",
-        "exit": 3727,
-        "pips": 140,
-        "tpIdx": 2,
+        "exit": "OPEN",
+        "pips": "",
+        "tpIdx": 3,
         "reached": null
       },
       "e2": {
@@ -7337,9 +7337,9 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "TP",
-    "pips": 140,
-    "r": 1.08
+    "status": "BE",
+    "pips": 0,
+    "r": 0
   },
   {
     "id": "dsdrg6q7mx95g9rd",
