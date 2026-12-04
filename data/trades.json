@@ -7365,7 +7365,7 @@
       "e1": {
         "status": "TP",
         "exit": "OPEN",
-        "pips": "",
+        "pips": 3776,
         "tpIdx": 3,
         "reached": null
       },
@@ -7383,8 +7383,8 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "BE",
-    "pips": 0,
-    "r": 0
+    "status": "TP",
+    "pips": 3776,
+    "r": 34.33
   }
 ]
