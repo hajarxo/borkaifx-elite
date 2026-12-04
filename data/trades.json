@@ -6617,6 +6617,50 @@
     "r": 0.36
   },
   {
+    "id": "uih1kx6pmx9cfeds",
+    "date": "2026-12-01",
+    "category": "SINTETICO",
+    "sub": "",
+    "broker": "DERIV",
+    "trader": "",
+    "asset": "STEP INDEX 100",
+    "direction": "BUY",
+    "entry1": 7259.6,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 7249.6,
+    "tps": [
+      7279.6
+    ],
+    "pipSize": 0.1,
+    "unit": "puntos",
+    "legs": {
+      "e1": {
+        "status": "TP",
+        "exit": 7279.6,
+        "pips": 200,
+        "tpIdx": 0,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "STEP INDEX 100 BUY 7259.6\nSL 7249.6\nTP 7279.6",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "TP",
+    "pips": 200,
+    "r": 2
+  },
+  {
     "id": "49zq2wavmx674cck",
     "date": "2026-12-02",
     "category": "CFD",
