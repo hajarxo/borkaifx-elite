@@ -7467,7 +7467,7 @@
     "discarded": false,
     "raw": "STEP INDEX 1000 SELL STOP 100299\nSL: 100346.8\nTP: 100149.5",
     "notes": "",
-    "mgmt": "",
+    "mgmt": "Tocó tp1 y dejamos correr 300 pts mas",
     "tags": [
       "VIP Signal"
     ],
