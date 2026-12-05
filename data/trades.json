@@ -7342,6 +7342,50 @@
     "r": 4.77
   },
   {
+    "id": "9mth797omx9vsjva",
+    "date": "2026-12-04",
+    "category": "SINTETICO",
+    "sub": "",
+    "broker": "DERIV",
+    "trader": "",
+    "asset": "VOLATILITY 25",
+    "direction": "SELL",
+    "entry1": 3134.427,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 3147.5,
+    "tps": [
+      3043.064
+    ],
+    "pipSize": 1,
+    "unit": "puntos",
+    "legs": {
+      "e1": {
+        "status": "TP",
+        "exit": 3043.064,
+        "pips": 91.4,
+        "tpIdx": 0,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "VOLATILITY 25 SELL 3134.427\nSL 3147.5\nTP 3043.064",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "TP",
+    "pips": 91.4,
+    "r": 6.99
+  },
+  {
     "id": "dsdrg6q7mx95g9rd",
     "date": "2026-12-04",
     "category": "CFD",
