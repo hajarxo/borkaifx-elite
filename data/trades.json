@@ -7453,7 +7453,7 @@
       "e1": {
         "status": "TP",
         "exit": 100149.5,
-        "pips": 149.5,
+        "pips": 300,
         "tpIdx": 0,
         "reached": null
       },
@@ -7472,7 +7472,7 @@
       "VIP Signal"
     ],
     "status": "TP",
-    "pips": 149.5,
-    "r": 3.13
+    "pips": 300,
+    "r": 6.28
   }
 ]
