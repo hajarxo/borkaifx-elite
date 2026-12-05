@@ -7386,6 +7386,50 @@
     "r": 6.99
   },
   {
+    "id": "akd4tnxymxadk2qg",
+    "date": "2026-12-04",
+    "category": "SINTETICO",
+    "sub": "",
+    "broker": "DERIV",
+    "trader": "",
+    "asset": "VOLATILITY 75",
+    "direction": "BUY",
+    "entry1": 40814,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 40671,
+    "tps": [
+      41714
+    ],
+    "pipSize": 1,
+    "unit": "puntos",
+    "legs": {
+      "e1": {
+        "status": "TP",
+        "exit": 41714,
+        "pips": 900,
+        "tpIdx": 0,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "VOLATILITY 75 BUY LIMIT 40814\nSL 40671\nTP 41714",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "TP",
+    "pips": 900,
+    "r": 6.29
+  },
+  {
     "id": "dsdrg6q7mx95g9rd",
     "date": "2026-12-04",
     "category": "CFD",
