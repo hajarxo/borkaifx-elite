@@ -7560,5 +7560,47 @@
     "status": "BE",
     "pips": 50,
     "r": 0.81
+  },
+  {
+    "id": "okhh1oj4mxbw4s8w",
+    "date": "2026-12-06",
+    "category": "SINTETICO",
+    "sub": "",
+    "broker": "DERIV",
+    "trader": "",
+    "asset": "BOOM 500",
+    "direction": "BUY",
+    "entry1": 6046.6,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 6027,
+    "tps": [],
+    "pipSize": 1,
+    "unit": "puntos",
+    "legs": {
+      "e1": {
+        "status": "SL",
+        "exit": 6027,
+        "pips": -19.6,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "BOOM 500 BUY 6046.6\nSL: 6027",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "SL",
+    "pips": -19.6,
+    "r": -1
   }
 ]
