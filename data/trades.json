@@ -7518,5 +7518,47 @@
     "status": "TP",
     "pips": 300,
     "r": 6.28
+  },
+  {
+    "id": "e1gdd4ppmxbwa2zx",
+    "date": "2026-12-06",
+    "category": "SINTETICO",
+    "sub": "",
+    "broker": "DERIV",
+    "trader": "",
+    "asset": "CRASH 600",
+    "direction": "SELL",
+    "entry1": 21815,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 21877.08,
+    "tps": [],
+    "pipSize": 1,
+    "unit": "puntos",
+    "legs": {
+      "e1": {
+        "status": "BE",
+        "exit": 21815,
+        "pips": 0,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "CRASH 600 SELL 21815\nSL: 21877.080",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "BE",
+    "pips": 0,
+    "r": 0
   }
 ]
