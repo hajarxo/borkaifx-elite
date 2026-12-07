@@ -7763,9 +7763,9 @@
       "e1": {
         "status": "BE",
         "exit": 3773,
-        "pips": 0,
+        "pips": 170,
         "tpIdx": null,
-        "reached": null
+        "reached": 1
       },
       "e2": {
         "status": "Pendiente",
@@ -7782,8 +7782,8 @@
       "VIP Signal"
     ],
     "status": "BE",
-    "pips": 0,
-    "r": 0
+    "pips": 170,
+    "r": 1.06
   },
   {
     "id": "rq7tzoqjmxdg58k5",
