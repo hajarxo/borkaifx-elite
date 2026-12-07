@@ -7669,7 +7669,7 @@
       "e1": {
         "status": "BE",
         "exit": 241302.9747,
-        "pips": 3000,
+        "pips": 300,
         "tpIdx": null,
         "reached": null
       },
@@ -7688,8 +7688,8 @@
       "VIP Signal"
     ],
     "status": "BE",
-    "pips": 3000,
-    "r": 2.01
+    "pips": 300,
+    "r": 0.2
   },
   {
     "id": "4ndnztbbmxdg6gva",
