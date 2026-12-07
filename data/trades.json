@@ -7648,6 +7648,50 @@
     "r": -1
   },
   {
+    "id": "slagzm9rmxbwigxu",
+    "date": "2026-12-06",
+    "category": "SINTETICO",
+    "sub": "",
+    "broker": "DERIV",
+    "trader": "",
+    "asset": "VOLATILITY 50 (1S)",
+    "direction": "SELL",
+    "entry1": 241302.9747,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 242796.7402,
+    "tps": [
+      233540.6051
+    ],
+    "pipSize": 1,
+    "unit": "puntos",
+    "legs": {
+      "e1": {
+        "status": "BE",
+        "exit": 241302.9747,
+        "pips": 0,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "VOLATILITY 50 (1S) SELL STOP 241302.9747\nSL: 242796.7402\nTP: 233540.6051",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "BE",
+    "pips": 0,
+    "r": 0
+  },
+  {
     "id": "4ndnztbbmxdg6gva",
     "date": "2026-12-07",
     "category": "CFD",
