@@ -7624,11 +7624,11 @@
     "pipSize": 1,
     "legs": {
       "e1": {
-        "status": "TP",
-        "exit": 26806.72,
+        "status": "BE",
+        "exit": 26876.66,
         "pips": 69.9,
-        "tpIdx": 0,
-        "reached": null
+        "tpIdx": null,
+        "reached": 0
       },
       "e2": {
         "status": "Pendiente",
@@ -7644,7 +7644,7 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "TP",
+    "status": "BE",
     "pips": 69.9,
     "r": 1.01
   }
