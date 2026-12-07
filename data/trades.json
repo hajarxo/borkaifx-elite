@@ -7760,10 +7760,10 @@
     "pipSize": 0.1,
     "legs": {
       "e1": {
-        "status": "BE",
-        "exit": 3776,
-        "pips": 0,
-        "tpIdx": null,
+        "status": "TP",
+        "exit": 3760,
+        "pips": 160,
+        "tpIdx": 0,
         "reached": null
       },
       "e2": {
@@ -7780,9 +7780,9 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "BE",
-    "pips": 0,
-    "r": 0
+    "status": "TP",
+    "pips": 160,
+    "r": 1
   },
   {
     "id": "ncb2ncw0mxdg76ff",
