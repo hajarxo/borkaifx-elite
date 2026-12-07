@@ -7602,5 +7602,50 @@
     "status": "SL",
     "pips": -19.6,
     "r": -1
+  },
+  {
+    "id": "zxbhx0d6mxdao9af",
+    "date": "2026-12-07",
+    "category": "CFD",
+    "sub": "Índices",
+    "broker": "",
+    "trader": "Sebas",
+    "asset": "NAS100",
+    "direction": "SELL",
+    "entry1": 26876.66,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 26946.03,
+    "tps": [
+      26806.72,
+      26613.84,
+      "OPEN"
+    ],
+    "pipSize": 1,
+    "legs": {
+      "e1": {
+        "status": "BE",
+        "exit": 26876.66,
+        "pips": 0,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "Index 📈\nPair: NAS100 📊\nSide: Short / Sell Limit\nEntry: 26876.66\nTP: Open\nSL: 26946.03\nNote: past profits do not predict future profits \nRisk 0.5-1-2% \n\nTP1 26806.72 70pips ✅\nTP2 26613.84 263pips ✅\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "BE",
+    "pips": 0,
+    "r": 0
   }
 ]
