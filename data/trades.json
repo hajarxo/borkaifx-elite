@@ -8349,9 +8349,9 @@
       "e1": {
         "status": "BE",
         "exit": 3796.78,
-        "pips": 0,
+        "pips": 134.1,
         "tpIdx": null,
-        "reached": null
+        "reached": 0
       },
       "e2": {
         "status": "Pendiente",
@@ -8368,8 +8368,8 @@
       "VIP Signal"
     ],
     "status": "BE",
-    "pips": 0,
-    "r": 0
+    "pips": 134.1,
+    "r": 0.54
   },
   {
     "id": "tr004v9qmxgdls82",
@@ -8415,5 +8415,49 @@
     "status": "TP",
     "pips": 170,
     "r": 1.55
+  },
+  {
+    "id": "o99unxrvmxia680n",
+    "date": "2026-12-10",
+    "category": "CFD",
+    "sub": "Oro/Metales",
+    "broker": "",
+    "trader": "Daniela",
+    "asset": "XAUUSD",
+    "direction": "BUY",
+    "entry1": 3754.57,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 3741.22,
+    "tps": [
+      3763,
+      3852.57
+    ],
+    "pipSize": 0.1,
+    "legs": {
+      "e1": {
+        "status": "BE",
+        "exit": 3754.57,
+        "pips": 84.3,
+        "tpIdx": null,
+        "reached": 0
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "Gold 🏆\nPair: XAUUSD 📊\nSide: Long / Buy Limit\nEntry: 3754.57\nTP:\nSL: 3741.22\nNote: past profits do not predict future profits \nRisk 0.5-1-2% \n\nTP1 3763.00 84pips ✅\nTP2 3852.57 980pips ✅\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "BE",
+    "pips": 84.3,
+    "r": 0.63
   }
 ]
