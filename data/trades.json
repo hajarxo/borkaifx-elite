@@ -8527,7 +8527,7 @@
       "e1": {
         "status": "BE",
         "exit": 3730.1,
-        "pips": 0,
+        "pips": "",
         "tpIdx": null,
         "reached": null
       },
