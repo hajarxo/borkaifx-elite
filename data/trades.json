@@ -8417,6 +8417,50 @@
     "r": 1.55
   },
   {
+    "id": "45p66sulmxia6rdy",
+    "date": "2026-12-10",
+    "category": "CFD",
+    "sub": "Forex",
+    "broker": "",
+    "trader": "Daniela",
+    "asset": "USDCAD",
+    "direction": "SELL",
+    "entry1": 1.43493,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 1.43757,
+    "tps": [
+      1.4325,
+      1.42
+    ],
+    "pipSize": 0.0001,
+    "legs": {
+      "e1": {
+        "status": "SL",
+        "exit": 1.43757,
+        "pips": -26.4,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "Forex 💱\nPair: USDCAD 📊\nSide: Short / Sell Limit\nEntry: 1.43493\nTP:\nSL: 1.43757\nNote: past profits do not predict future profits \nRisk 0.5-1-2% \n\nTP1 1.43250 24pips ✅\nTP2 1.42000 149pips ✅\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "SL",
+    "pips": -26.4,
+    "r": -1
+  },
+  {
     "id": "o99unxrvmxia680n",
     "date": "2026-12-10",
     "category": "CFD",
