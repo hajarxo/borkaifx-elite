@@ -8596,6 +8596,52 @@
     "r": 1
   },
   {
+    "id": "ik5qp5csmxnqjptt",
+    "date": "2026-12-14",
+    "category": "CFD",
+    "sub": "Oro/Metales",
+    "broker": "",
+    "trader": "Sebas",
+    "asset": "XAUUSD",
+    "direction": "SELL",
+    "entry1": 3667,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 3675,
+    "tps": [
+      3662,
+      3657,
+      3652,
+      "OPEN"
+    ],
+    "pipSize": 0.1,
+    "legs": {
+      "e1": {
+        "status": "BE",
+        "exit": 3667,
+        "pips": 0,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "Gold 🏆\nPair: XAUUSD 📊\nSide: Short / Sell \nEntry: 3667\nTP: Open\nSL: 3675\nNote: past profits do not predict future profits \nRisk 0.5-1-2% \n\nTP1 3662 50pips ✅\nTP2 3657 100pips ✅\nTP3 3652 150pips ✅\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "BE",
+    "pips": 0,
+    "r": 0
+  },
+  {
     "id": "l47dajt8mxnhzpr8",
     "date": "2026-12-14",
     "category": "CFD",
