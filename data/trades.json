@@ -8571,10 +8571,10 @@
     "pipSize": 0.1,
     "legs": {
       "e1": {
-        "status": "TP",
-        "exit": 3660,
-        "pips": 50,
-        "tpIdx": 0,
+        "status": "BE",
+        "exit": 3655,
+        "pips": 0,
+        "tpIdx": null,
         "reached": null
       },
       "e2": {
@@ -8591,9 +8591,9 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "TP",
-    "pips": 50,
-    "r": 0.33
+    "status": "BE",
+    "pips": 0,
+    "r": 0
   },
   {
     "id": "l47dajt8mxnhzpr8",
