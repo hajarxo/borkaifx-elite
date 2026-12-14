@@ -1205,7 +1205,6 @@ function TradeForm({ initial, onCancel, onSave }) {
               }}
             >
               <option value="CFD">CFDs</option>
-              <option value="SINTETICO">Sintéticos</option>
             </select>
           </Field>
           {f.category === "CFD" ? (
@@ -2025,15 +2024,6 @@ function ReportModal({ trades, onClose, defaultScope }) {
               <span className="bx-muted">Rango: </span>
               <b className="text-white" data-testid="report-range">{rangeLabel}</b>
             </div>
-            <label className="text-xs bx-muted block mt-3">
-              Mercado
-              <select className="bx-input mt-1" value={scope} onChange={(e) => setScope(e.target.value)}>
-                <option value="ALL">Todos</option>
-                <option value="CFD">CFDs (pips)</option>
-                <option value="DERIV">Sintéticos · DERIV (pips o puntos)</option>
-                <option value="WELTRADE">Sintéticos · WELTRADE (puntos)</option>
-              </select>
-            </label>
             <div className="mt-3 text-xs bx-muted">{rep.count} {rep.count === 1 ? "operación" : "operaciones"} en el rango</div>
           </div>
         </div>
@@ -2724,15 +2714,6 @@ function RecapPanel({ trades, defaultScope }) {
             ))}
           </div>
           <div className="mt-3 text-sm"><span className="bx-muted">Rango: </span><b className="text-white" data-testid="recap-range">{rangeLabel}</b></div>
-          <label className="text-xs bx-muted block mt-3">
-            Mercado
-            <select className="bx-input mt-1" value={scope} onChange={(e) => setScope(e.target.value)}>
-              <option value="ALL">Todos</option>
-              <option value="CFD">CFDs (pips)</option>
-              <option value="DERIV">Sintéticos · DERIV</option>
-              <option value="WELTRADE">Sintéticos · WELTRADE (puntos)</option>
-            </select>
-          </label>
           <div className="mt-3 text-xs bx-muted">{rep.count} {rep.count === 1 ? "operación cerrada" : "operaciones cerradas"} en el rango</div>
         </div>
       </div>
@@ -4337,317 +4318,15 @@ function AnnualEvolution({ trades, unit }) {
       <div className="text-[10px] bx-muted text-center">Barras: resultado de cada mes · línea con puntos: acumulado del año (Enero–Diciembre)</div>
     </section>
   );
-}
-
-/* ============================================================
-   MIEMBROS VIP — "MI ACCESO"
-   Edita aquí: soporte, enlaces de los canales VIP y los videos del curso.
-   ============================================================ */
-const MEMBER_SUPPORT = "ddazafx"; // soporte directo por Telegram
-const VIP_CHANNEL_LINKS = { SINT: "https://t.me/+190hrDlGRqhjZGMx", GOLD: "https://t.me/+-4yW0gs1fstjYzgx" }; // enlaces de invitación de los canales VIP
-const BIBLIA_URL = "https://t.me/+RkpZW3vHF5IwZTVh"; // La Biblia del Trading (recurso gratuito)
-// Curso: pega en "src" el enlace de cada clase: directo (.mp4 / .webm) o de Google Drive (https://drive.google.com/file/d/ID/view). Sin enlace se muestra "Próximamente".
-const COURSE_MODULES = [
-  { title: "Módulo 1 · Fundamentos", lessons: [
-    { title: "Bienvenida y cómo usar el curso", src: "" },
-    { title: "Estructura de mercado", src: "" },
-    { title: "Liquidez: dónde está el dinero", src: "" },
-  ] },
-  { title: "Módulo 2 · Ejecución", lessons: [
-    { title: "Cómo tomar una señal", src: "" },
-    { title: "Gestión de riesgo y lotaje", src: "" },
-    { title: "Break Even y parciales", src: "" },
-  ] },
-  { title: "Módulo 3 · Mentalidad", lessons: [
-    { title: "Disciplina y control emocional", src: "" },
-    { title: "Plan de trading y gestión de riesgo", src: "" },
-  ] },
-];
-
-const MEMBERS_PUB = "data/members.json"; // público: nombre + huella (hash) del usuario/teléfono + plan. Nunca el usuario ni el teléfono en claro
-const MEMBERS_ENC = "data/members.enc.json"; // cifrado con el token del admin: lista completa
-const M_CH = { SINT: "Precisionzonefx | SINTETICOS", GOLD: "Precisionzonefx | GOLD", AMBOS: "Ambos canales" };
-const M_PLAN = { "1M": { label: "1 Mes", days: 31 }, "3M": { label: "3 Meses", days: 93 }, "12M": { label: "Anual", days: 372 }, SOCIO: { label: "Plan Socio", days: 31 } };
-const WARN_DAYS = 5; // "Por vencer" cuando faltan 5 días o menos
+} // enlaces de invitación de los canales VIP
+const BIBLIA_URL = "https://t.me/+RkpZW3vHF5IwZTVh"; // "Por vencer" cuando faltan 5 días o menos
 
 // Días reales (calendario). 1 mes = 31 días completos, 3 meses = 93: se suman los días que falten cuando el mes siguiente es más corto.
 const dayNum = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : NaN; };
 const numToDate = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
-const todayNum = () => { const n = new Date(); return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000); };
-const memberLeft = (m) => dayNum(m.start) + m.days - todayNum(); // el día de inicio cuenta como día 1
-const memberEnd = (m) => numToDate(dayNum(m.start) + m.days - 1); // último día con acceso
-const memberStatus = (m) => (m.pending ? "Pendiente" : m.revoked ? "Revocado" : memberLeft(m) <= 0 ? "Vencido" : memberLeft(m) <= WARN_DAYS ? "Por vencer" : "Activo");
-const renewCalc = (m, plan) => {
-  const pd = M_PLAN[plan].days;
-  if (m && !m.revoked && memberLeft(m) > 0) return { start: m.start, days: m.days + pd };
-  return { start: localDate(), days: pd };
-};
-
-// Usuario de Telegram (@usuario) o teléfono → forma normalizada
-function parseIdent(input) {
-  const t = String(input || "").trim();
-  if (!t) return null;
-  if (/[a-z@_]/i.test(t)) {
-    const u = t.replace(/^https?:\/\/t\.me\//i, "").replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "");
-    return u.length >= 3 ? { kind: "u", norm: u } : null;
-  }
-  const d = t.replace(/\D/g, "");
-  return d.length >= 7 ? { kind: "p", norm: d } : null;
-}
-async function sha256Hex(str) {
-  if (!subtle()) throw cloudErr("NO_CRYPTO", 500);
-  const b = await subtle().digest("SHA-256", new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
-}
-// Teléfonos: se guardan dos huellas (número completo y últimos 10 dígitos) para tolerar con o sin código de país
-async function identHashes(p) {
-  const salt = "pzfx1|";
-  if (p.kind === "u") return [await sha256Hex(salt + "u:" + p.norm)];
-  const out = [await sha256Hex(salt + "p:" + p.norm)];
-  if (p.norm.length > 10) out.push(await sha256Hex(salt + "p:" + p.norm.slice(-10)));
-  return out;
-}
-async function memberLookup(input) {
-  const p = parseIdent(input);
-  if (!p) throw cloudErr("BAD_ID", 400);
-  const hs = await identHashes(p);
-  const { data } = await ghReadJson(MEMBERS_PUB, false, []);
-  const list = Array.isArray(data) ? data : [];
-  return { p, rec: list.find((m) => m && Array.isArray(m.hs) && m.hs.some((h) => hs.includes(h))) || null };
-}
-/* ---- Acceso con contraseña (solo Telegram) ---- */
-const PW_ITER = 200000;
-const pwOk = (s) => /^(?=.*[A-Za-z])(?=.*\d).{8,64}$/.test(String(s || ""));
-const derId = (p) => (p.kind === "u" ? "u:" + p.norm : "p:" + p.norm.slice(-10));
-const randHex = (n = 16) => Array.from(crypto.getRandomValues(new Uint8Array(n))).map((x) => x.toString(16).padStart(2, "0")).join("");
-const genPass = () => { const a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ", d = "23456789"; const r = (s) => s[crypto.getRandomValues(new Uint32Array(1))[0] % s.length]; let o = r(a) + r(d); for (let i = 0; i < 8; i++) o += r(a + d); return o; };
-// Contraseña → huella PBKDF2 (la sal incluye el usuario: no sirve para otro usuario ni se puede probar sin conocerlo)
-async function pwDerive(password, p, ps) {
-  if (!subtle()) throw cloudErr("NO_CRYPTO", 500);
-  const enc = new TextEncoder();
-  const key = await subtle().importKey("raw", enc.encode(String(password)), "PBKDF2", false, ["deriveBits"]);
-  const bits = await subtle().deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("pzfx|" + ps + "|" + derId(p)), iterations: PW_ITER }, key, 256);
-  return Array.from(new Uint8Array(bits)).map((x) => x.toString(16).padStart(2, "0")).join("");
-}
-async function memberAuth(input, password) {
-  const { p, rec } = await memberLookup(input);
-  if (!rec) return { ok: false, p, found: false };
-  let ps = rec.ps, pw = rec.pw;
-  if (!pw) { const c = credRead()[derId(p)]; if (c) { ps = c.ps; pw = c.pw; } }
-  if (!pw || !ps) return { ok: false, p, found: true, noPass: true };
-  const k = await pwDerive(password, p, ps);
-  return k === pw ? { ok: true, p, rec, k } : { ok: false, p, found: true };
-}
-const MEMBER_STORE = "pzfx_member_sess_v2";
-const readSess = () => {
-  for (const s of ["localStorage", "sessionStorage"]) { try { const v = JSON.parse(window[s].getItem(MEMBER_STORE) || "null"); if (v && v.u && v.k) return v; } catch (e) {} }
-  return null;
-};
-const clearSess = () => { for (const s of ["localStorage", "sessionStorage"]) { try { window[s].removeItem(MEMBER_STORE); } catch (e) {} } };
-const writeSess = (v, remember) => { clearSess(); try { window[remember ? "localStorage" : "sessionStorage"].setItem(MEMBER_STORE, JSON.stringify(v)); } catch (e) {} };
 
 // Precios por canal: el monto pagado identifica el plan y el canal
 const SYN_PLANS = [{ name: "1 Mes", amount: 50, plan: "1M" }, { name: "3 Meses", amount: 120, plan: "3M" }];
-const PRICE_TABLE = [
-  ...SITE.plans.map((p) => ({ ch: "GOLD", plan: p.months === 1 ? "1M" : p.months === 3 ? "3M" : "12M", amount: p.amount })),
-  ...SYN_PLANS.map((p) => ({ ch: "SINT", plan: p.plan, amount: p.amount })),
-];
-const detectPlan = (amt) => PRICE_TABLE.filter((x) => Math.abs(x.amount - amt) < 0.005);
-const priceOf = (ch, plan) => (PRICE_TABLE.find((x) => x.ch === ch && x.plan === plan) || {}).amount;
-
-// Contraseñas creadas por el propio miembro en "Nuevo miembro": se guardan (cifradas) en su dispositivo
-const CRED_STORE = "pzfx_cred_v1";
-const credRead = () => { try { const v = JSON.parse(localStorage.getItem(CRED_STORE) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
-const credSave = (p, c) => { try { const m = credRead(); m[derId(p)] = c; localStorage.setItem(CRED_STORE, JSON.stringify(m)); } catch (e) {} };
-const normName = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
-const nameMatches = (typed, stored) => {
-  const a = normName(typed), b = normName(stored);
-  if (!a.length || !b.length) return false;
-  const [sm, lg] = a.length <= b.length ? [a, b] : [b, a];
-  return sm.join("").length >= 3 && sm.every((t) => lg.includes(t));
-};
-
-async function membersAdminLoad() {
-  const { data } = await ghReadJson(MEMBERS_ENC, true, null);
-  if (!data || !data.data) return { list: [], locked: false };
-  try { return { list: await decryptOpen(data, authToken()), locked: false }; } catch (e) { return { list: [], locked: true }; }
-}
-async function membersAdminSave(list) {
-  const pub = list.filter((m) => !m.revoked && !m.pending).map((m) => ({ id: m.id, n: m.name, hs: m.hs, ch: m.ch, plan: m.plan, start: m.start, days: m.days, ps: m.ps, pw: m.pw }));
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const enc = await ghReadJson(MEMBERS_ENC, true, null);
-    const pb = await ghReadJson(MEMBERS_PUB, true, []);
-    try {
-      await ghWriteJson(MEMBERS_ENC, await encryptOpen(list, authToken()), enc.sha, "Miembros VIP (cifrado)");
-      await ghWriteJson(MEMBERS_PUB, pub, pb.sha, "Miembros VIP (acceso)");
-      return;
-    } catch (e) { if ((e.code === 409 || e.code === 422) && attempt < 2) continue; throw e; }
-  }
-}
-
-const MEMBER_STATUS_STYLE = {
-  Activo: ["rgba(33,150,243,.14)", "var(--pos)"],
-  "Por vencer": ["rgba(100,181,246,.16)", "var(--amb2)"],
-  Vencido: ["rgba(149,152,161,.14)", "var(--neg)"],
-  Revocado: ["rgba(var(--fg),.08)", "var(--cardink2)"],
-  Pendiente: ["rgba(33,150,243,.16)", "var(--accent)"],
-};
-const MemberBadge = ({ s }) => <span className="mb-badge" style={{ background: MEMBER_STATUS_STYLE[s][0], color: MEMBER_STATUS_STYLE[s][1] }}>{s}</span>;
-
-/* ----------------------------- ADMIN: miembros ----------------------------- */
-function MembersAdmin() {
-  const [list, setList] = useState(null);
-  const [locked, setLocked] = useState(false);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState(null);
-  const [q, setQ] = useState("");
-  useEffect(() => {
-    let alive = true;
-    membersAdminLoad().then((r) => { if (alive) { setList(r.list); setLocked(r.locked); } }).catch((e) => { if (alive) { setList([]); setErr("No se pudo leer la lista: " + (e.message || "error de conexión")); } });
-    return () => { alive = false; };
-  }, []);
-  const persist = async (next) => {
-    setBusy(true); setErr("");
-    try { await membersAdminSave(next); setList(next); return true; }
-    catch (e) { setErr("No se pudo guardar en GitHub: " + (e.message || "error")); return false; }
-    finally { setBusy(false); }
-  };
-  const openNew = () => setForm({ mode: "new", name: "", ident: "", ch: "GOLD", plan: "1M", start: localDate(), days: 31, amount: "", pass: "", error: "" });
-  const openEdit = (m) => setForm({ mode: "edit", id: m.id, created: m.created, name: m.name, ident: m.ident, ch: m.ch, plan: m.plan, start: m.start, days: m.days, pass: "", error: "" });
-  const openRenew = (m) => setForm({ mode: "renew", id: m.id, created: m.created, name: m.name, ident: m.ident, ch: m.ch, plan: m.plan, ...renewCalc(m, m.plan), error: "" });
-  const setF = (patch) => setForm((f) => ({ ...f, ...patch, error: "" }));
-  const onPlan = (plan) => {
-    if (form.mode === "renew") { const m = list.find((x) => x.id === form.id); setF({ plan, ...renewCalc(m, plan) }); }
-    else setF({ plan, days: M_PLAN[plan].days });
-  };
-  // El monto que pagó el miembro identifica canal y plan
-  const onAmount = (v) => {
-    const a = Number(String(v).replace(",", "."));
-    const m = Number.isFinite(a) && a > 0 ? detectPlan(a) : [];
-    if (m.length === 1) setF({ amount: v, ch: m[0].ch, plan: m[0].plan, days: M_PLAN[m[0].plan].days });
-    else setF({ amount: v });
-  };
-  const submit = async () => {
-    const f = form;
-    const nm = f.name.trim();
-    const p = parseIdent(f.ident);
-    const days = Math.round(Number(f.days) || 0);
-    if (!nm) return setForm({ ...f, error: "Escribe el nombre del miembro." });
-    if (!p) return setForm({ ...f, error: "Escribe un usuario de Telegram (@usuario) o un teléfono válido." });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.start)) return setForm({ ...f, error: "Elige la fecha de inicio." });
-    if (days < 1) return setForm({ ...f, error: "Los días de acceso deben ser 1 o más." });
-    let hs;
-    try { hs = await identHashes(p); } catch (e) { return setForm({ ...f, error: "Este navegador no permite cifrar. Usa Chrome, Edge o Safari actualizados." }); }
-    if (list.some((m) => m.id !== f.id && m.hs.some((h) => hs.includes(h)))) return setForm({ ...f, error: "Ya existe un miembro con ese usuario o teléfono. Usa Editar o Renovar." });
-    const old = f.id ? list.find((m) => m.id === f.id) : null;
-    let ps = old && old.ps, pw = old && old.pw;
-    if ((f.mode === "new" || f.mode === "edit") && f.pass) {
-      if (!pwOk(f.pass)) return setForm({ ...f, error: "La contraseña necesita mínimo 8 caracteres, con letras y números (o déjala vacía)." });
-      ps = randHex(16); pw = await pwDerive(f.pass, p, ps);
-    }
-    const rec = { id: f.id || uid(), name: nm, ident: f.ident.trim(), hs, ch: f.ch, plan: f.plan, start: f.start, days, revoked: false, created: f.created || localDate(), ps, pw };
-    const next = f.id ? list.map((m) => (m.id === f.id ? rec : m)) : [...list, rec];
-    if (await persist(next)) setForm(null);
-  };
-  const revoke = async (m) => { if (window.confirm(`¿Revocar el acceso de ${m.name}? Dejará de poder entrar a Mi Acceso.`)) await persist(list.map((x) => (x.id === m.id ? { ...x, revoked: true } : x))); };
-  const remove = async (m) => { if (window.confirm(`¿Eliminar definitivamente a ${m.name} de la lista?`)) await persist(list.filter((x) => x.id !== m.id)); };
-
-  const rows = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return (list || [])
-      .filter((m) => !term || m.name.toLowerCase().includes(term) || m.ident.toLowerCase().includes(term))
-      .sort((a, b) => (a.revoked ? 9999 : memberLeft(a)) - (b.revoked ? 9999 : memberLeft(b)));
-  }, [list, q]);
-  const count = (s) => (list || []).filter((m) => memberStatus(m) === s).length;
-  const preview = form && /^\d{4}-\d{2}-\d{2}$/.test(form.start) && form.days > 0 ? { ...form, days: Math.round(Number(form.days)) } : null;
-
-  return (
-    <div className="space-y-5" data-testid="members-admin">
-      <section className="bx-card p-5 md:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl md:text-2xl font-black text-white">Miembros VIP · Mi Acceso</h2>
-            <p className="mt-1 text-sm bx-muted max-w-2xl">Cuando recibas el pago por Telegram, autoriza aquí al miembro. Después él entra por <b className="text-white">Mi Acceso → Nuevo miembro</b>, escribe su nombre y su usuario o teléfono, y crea su contraseña. Cada mes cuenta 31 días completos (3 meses = 93).</p>
-          </div>
-          {!locked && <button type="button" className="bx-btn px-4 py-2 text-sm" onClick={openNew} data-testid="member-add">+ Autorizar miembro</button>}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          {["Activo", "Por vencer", "Vencido"].map((s) => <span key={s} className="mb-badge" style={{ background: MEMBER_STATUS_STYLE[s][0], color: MEMBER_STATUS_STYLE[s][1] }}>{count(s)} {s === "Activo" ? "activos" : s === "Vencido" ? "vencidos" : "por vencer"}</span>)}
-        </div>
-        {err && <div className="mt-3 text-sm text-[#9598A1]" role="alert">{err}</div>}
-        {locked && <div className="mt-3 text-sm text-[#64B5F6]" role="alert">La lista está cifrada con otro token. Entra con el mismo token con el que la creaste para verla y editarla (no se sobrescribe nada).</div>}
-      </section>
-
-      {form && (
-        <section className="bx-card p-5 md:p-6" data-testid="member-form">
-          <h3 className="text-lg font-black text-white">{form.mode === "new" ? "Autorizar nuevo miembro" : form.mode === "edit" ? "Editar miembro" : `Renovar a ${form.name}`}</h3>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div><label className="bx-label" htmlFor="mf-name">Nombre del miembro</label><input id="mf-name" className="bx-input" value={form.name} disabled={form.mode === "renew"} onChange={(e) => setF({ name: e.target.value })} placeholder="Ej.: Carlos Pérez" /></div>
-            <div><label className="bx-label" htmlFor="mf-id">Usuario de Telegram o teléfono</label><input id="mf-id" className="bx-input" value={form.ident} disabled={form.mode === "renew"} onChange={(e) => setF({ ident: e.target.value })} placeholder="@usuario  ·  +58 412 0000000" /></div>
-            {form.mode === "new" && <div className="md:col-span-2"><label className="bx-label" htmlFor="mf-amt">Monto que pagó (opcional · detecta canal y plan)</label><input id="mf-amt" className="bx-input" style={{ maxWidth: 220 }} inputMode="decimal" value={form.amount} onChange={(e) => onAmount(e.target.value)} placeholder="Ej.: 150" data-testid="member-amount" /></div>}
-            <div><label className="bx-label" htmlFor="mf-ch">Canal</label>
-              <select id="mf-ch" className="bx-input" value={form.ch} disabled={form.mode === "renew"} onChange={(e) => setF({ ch: e.target.value })}>
-                {Object.entries(M_CH).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select></div>
-            <div><label className="bx-label" htmlFor="mf-plan">Plan</label>
-              <select id="mf-plan" className="bx-input" value={form.plan} onChange={(e) => onPlan(e.target.value)}>
-                <option value="1M">1 Mes (31 días)</option><option value="3M">3 Meses (93 días)</option><option value="12M">Anual (372 días)</option><option value="SOCIO">Plan Socio · acceso gratis por afiliación (31 días, renovable)</option>
-              </select></div>
-            <div><label className="bx-label" htmlFor="mf-start">Fecha de inicio (fecha del pago)</label><input id="mf-start" type="date" className="bx-input" value={form.start} disabled={form.mode === "renew"} onChange={(e) => setF({ start: e.target.value })} /></div>
-            <div><label className="bx-label" htmlFor="mf-days">Días de acceso</label><input id="mf-days" type="number" min="1" className="bx-input" value={form.days} onChange={(e) => setF({ days: e.target.value })} /></div>
-            {(form.mode === "new" || form.mode === "edit") && (
-              <div className="md:col-span-2"><label className="bx-label" htmlFor="mf-pass">Contraseña (opcional)</label>
-                <div className="flex gap-2"><input id="mf-pass" className="bx-input" value={form.pass || ""} onChange={(e) => setF({ pass: e.target.value })} placeholder="Déjala vacía: el miembro la crea al entrar" autoComplete="off" data-testid="member-pass-input" /><button type="button" className="bx-ghost" onClick={() => setF({ pass: genPass() })}>Generar</button></div>
-                <p className="mt-1 text-xs bx-muted">Lo normal es dejarla vacía: él la crea en «Nuevo miembro». Si la pones tú, también funciona en cualquier dispositivo; envíasela por Telegram (se guarda cifrada y no se puede volver a ver).</p></div>
-            )}
-          </div>
-          {preview && <p className="mt-3 text-sm bx-ink2" data-testid="member-preview">Acceso desde <b className="text-white">{fmtDate(preview.start)}</b> hasta <b className="text-white">{fmtDate(memberEnd(preview))}</b> · {preview.days} días reales · quedan <b className="text-white">{Math.max(0, memberLeft(preview))}</b> hoy.</p>}
-          {form.error && <div className="mt-3 text-sm text-[#9598A1]" role="alert">{form.error}</div>}
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className="bx-btn px-4 py-2 text-sm" disabled={busy} onClick={submit} data-testid="member-save">{busy ? "Guardando…" : form.mode === "new" ? "Autorizar acceso" : form.mode === "edit" ? "Guardar cambios" : "Confirmar renovación"}</button>
-            <button type="button" className="bx-ghost" onClick={() => setForm(null)}>Cancelar</button>
-          </div>
-        </section>
-      )}
-
-      <section className="bx-card p-4 md:p-5">
-        <div className="flex flex-wrap items-center gap-3 mb-3">
-          <div className="text-xs uppercase tracking-[0.18em] bx-muted mr-auto">{list === null ? "Cargando miembros…" : `${rows.length} miembro${rows.length === 1 ? "" : "s"}`}</div>
-          <input className="bx-input" style={{ maxWidth: 240 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nombre o usuario" aria-label="Buscar miembro" />
-        </div>
-        <div className="overflow-x-auto">
-          <table className="mb-table" data-testid="members-table">
-            <thead><tr><th>Nombre</th><th>Usuario / Teléfono</th><th>Canal</th><th>Plan</th><th>Inicio</th><th>Días restantes</th><th>Estado</th><th>Acciones</th></tr></thead>
-            <tbody>
-              {rows.map((m) => {
-                const st = memberStatus(m), left = memberLeft(m);
-                return (
-                  <tr key={m.id} data-testid="member-row">
-                    <td className="font-bold text-white">{m.name}</td>
-                    <td>{m.ident}{!m.pw && <div className="text-[11px] bx-muted">Crea su contraseña al entrar</div>}</td>
-                    <td>{M_CH[m.ch]}</td>
-                    <td>{M_PLAN[m.plan].label}</td>
-                    <td className="bx-num">{fmtDate(m.start)}</td>
-                    <td><span className="bx-num text-lg font-black" style={{ color: st === "Activo" ? "var(--cardink)" : MEMBER_STATUS_STYLE[st][1] }}>{m.revoked ? "—" : Math.max(0, left)}</span>{!m.revoked && <div className="text-[11px] bx-muted">hasta {fmtDate(memberEnd(m))}</div>}</td>
-                    <td><MemberBadge s={st} /></td>
-                    <td><div className="flex flex-wrap gap-1.5">
-                      <button type="button" className="bx-ghost mb-act" onClick={() => openRenew(m)}>Renovar</button>
-                      <button type="button" className="bx-ghost mb-act" onClick={() => openEdit(m)}>Editar</button>
-                      {!m.revoked && <button type="button" className="bx-ghost mb-act danger" onClick={() => revoke(m)}>Revocar</button>}
-                      <button type="button" className="bx-ghost mb-act danger" onClick={() => remove(m)} aria-label={`Eliminar ${m.name}`}>✕</button>
-                    </div></td>
-                  </tr>
-                );
-              })}
-              {list !== null && rows.length === 0 && <tr><td colSpan={8} className="text-center bx-muted py-6">Aún no hay miembros. Pulsa «Autorizar miembro» para agregar el primero.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  );
-}
 
 /* ----------------------------- Conteo de salidas (día / semana / mes) ----------------------------- */
 const weekStartNum = (n) => n - ((new Date(n * 86400000).getUTCDay() + 6) % 7); // semana de lunes a domingo
@@ -4738,1091 +4417,13 @@ function ExitMetrics({ trades }) {
   );
 }
 
-/* ----------------------------- Video del curso con protección ----------------------------- */
-const fmtClock = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-// Google Drive: acepta el enlace normal de "Compartir" (https://drive.google.com/file/d/ID/view…) y lo muestra con el visor de Drive
-const driveId = (u) => { const m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^#]*id=)([\w-]+)/.exec(u || ""); return m ? m[1] : null; };
-function DriveVideo({ id, mark }) {
-  const [pos, setPos] = useState({ x: 8, y: 12 });
-  useEffect(() => {
-    const iv = setInterval(() => setPos({ x: 4 + Math.random() * 52, y: 8 + Math.random() * 68 }), 7000);
-    return () => clearInterval(iv);
-  }, []);
-  return (
-    <div className="mb-video mb-drive" data-testid="drive-video">
-      <iframe src={`https://drive.google.com/file/d/${id}/preview`} title="Clase del curso" allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer" />
-      <div className="mb-drive-block" aria-hidden="true" />
-      <div className="mb-wm" style={{ left: pos.x + "%", top: pos.y + "%" }} aria-hidden="true">{mark}</div>
-    </div>
-  );
-}
-function SecureVideo({ src, mark }) {
-  const box = useRef(null), vid = useRef(null);
-  const [playing, setPlaying] = useState(false);
-  const [t, setT] = useState(0);
-  const [dur, setDur] = useState(0);
-  const [vol, setVol] = useState(1);
-  const [pos, setPos] = useState({ x: 8, y: 12 });
-  useEffect(() => {
-    const iv = setInterval(() => setPos({ x: 4 + Math.random() * 52, y: 8 + Math.random() * 68 }), 7000);
-    return () => clearInterval(iv);
-  }, []);
-  const stop = (e) => { e.preventDefault(); e.stopPropagation(); return false; };
-  const toggle = () => { const v = vid.current; if (!v) return; if (v.paused) v.play().catch(() => {}); else v.pause(); };
-  const seek = (e) => { const v = vid.current; if (v && dur) { v.currentTime = (Number(e.target.value) / 1000) * dur; setT(v.currentTime); } };
-  const setVolume = (e) => { const v = vid.current, x = Number(e.target.value) / 100; setVol(x); if (v) { v.volume = x; v.muted = x === 0; } };
-  const canFs = !!(typeof document !== "undefined" && document.fullscreenEnabled);
-  const fs = () => { const b = box.current; if (!b) return; if (document.fullscreenElement) document.exitFullscreen(); else if (b.requestFullscreen) b.requestFullscreen().catch(() => {}); };
-  return (
-    <div ref={box} className="mb-video" onContextMenu={stop} onDragStart={stop} onCopy={stop} data-testid="secure-video">
-      <video ref={vid} src={src} controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsInline preload="metadata" draggable={false} onContextMenu={stop}
-        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
-        onTimeUpdate={(e) => setT(e.target.currentTime)} onLoadedMetadata={(e) => setDur(e.target.duration)} />
-      <div className="mb-overlay" onClick={toggle} onContextMenu={stop} onDragStart={stop} aria-hidden="true" data-testid="video-overlay" />
-      {!playing && <button type="button" className="mb-bigplay" onClick={toggle} aria-label="Reproducir"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z" /></svg></button>}
-      <div className="mb-wm" style={{ left: pos.x + "%", top: pos.y + "%" }} aria-hidden="true">{mark}</div>
-      <div className="mb-ctrl" onContextMenu={stop}>
-        <button type="button" onClick={toggle} aria-label={playing ? "Pausar" : "Reproducir"}>{playing ? "❚❚" : "▶"}</button>
-        <span className="bx-num text-[11px]">{fmtClock(t)}</span>
-        <input type="range" min="0" max="1000" value={dur ? Math.round((t / dur) * 1000) : 0} onChange={seek} aria-label="Progreso del video" className="mb-range grow" />
-        <span className="bx-num text-[11px]">{fmtClock(dur)}</span>
-        <input type="range" min="0" max="100" value={Math.round(vol * 100)} onChange={setVolume} aria-label="Volumen" className="mb-range" style={{ width: 70 }} />
-        {canFs && <button type="button" onClick={fs} aria-label="Pantalla completa">⛶</button>}
-      </div>
-    </div>
-  );
-}
-
-function CourseView({ mark }) {
-  const first = COURSE_MODULES.findIndex((m) => m.lessons.some((l) => l.src));
-  const [sel, setSel] = useState({ m: Math.max(0, first), l: Math.max(0, first >= 0 ? COURSE_MODULES[first].lessons.findIndex((l) => l.src) : 0) });
-  // Bloquea atajos de guardado / inspección solo dentro del curso
-  useEffect(() => {
-    const onKey = (e) => {
-      const k = String(e.key || "").toLowerCase();
-      if (k === "f12" || ((e.ctrlKey || e.metaKey) && (k === "s" || k === "u")) || ((e.ctrlKey || e.metaKey) && e.shiftKey && (k === "i" || k === "j" || k === "c"))) { e.preventDefault(); e.stopPropagation(); }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
-  const lesson = COURSE_MODULES[sel.m]?.lessons[sel.l];
-  return (
-    <div className="grid lg:grid-cols-[1fr_300px] gap-5 mb-nosel" data-testid="course-view" onContextMenu={(e) => e.preventDefault()}>
-      <div>
-        {lesson?.src
-          ? (driveId(lesson.src)
-              ? <DriveVideo key={lesson.src} id={driveId(lesson.src)} mark={mark} />
-              : <SecureVideo key={lesson.src} src={lesson.src} mark={mark} />)
-          : <div className="mb-video mb-soon"><div><div className="text-3xl">🎬</div><div className="mt-2 font-extrabold text-white">Video próximamente</div><div className="text-sm bx-muted">Esta clase se publicará pronto.</div></div></div>}
-        <h3 className="mt-4 text-lg font-black text-white">{lesson?.title}</h3>
-        <p className="text-sm bx-muted">{COURSE_MODULES[sel.m]?.title}</p>
-      </div>
-      <div className="space-y-3">
-        {COURSE_MODULES.map((mod, mi) => (
-          <div key={mod.title} className="mb-box">
-            <div className="text-xs font-extrabold tracking-wide" style={{ color: "var(--accent)" }}>{mod.title}</div>
-            <ul className="mt-2 space-y-1">
-              {mod.lessons.map((ls, li) => (
-                <li key={ls.title}><button type="button" className={`mb-lesson ${sel.m === mi && sel.l === li ? "on" : ""}`} onClick={() => setSel({ m: mi, l: li })}><span aria-hidden="true">{ls.src ? "▶" : "🔒"}</span><span>{ls.title}</span></button></li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ----------------------------- Bitácora del alumno (localStorage) ----------------------------- */
-/* ----------------------------- BITÁCORA · SINTÉTICOS ----------------------------- */
-const SYN_ASSETS = ["Boom 300", "Boom 500", "Boom 1000", "Crash 300", "Crash 500", "Crash 1000", "Volatility 10", "Volatility 25", "Volatility 50", "Volatility 75", "Volatility 100", "Volatility 10 (1s)", "Volatility 25 (1s)", "Volatility 50 (1s)", "Volatility 75 (1s)", "Volatility 100 (1s)", "Step Index 100", "Step Index 200", "Step Index 300", "Step Index 400", "Step Index 500", "Jump 10", "Jump 25", "Jump 50", "Jump 75", "Jump 100", "Range Break 100", "Range Break 200", "PainX 400", "GainX 400", "FlipX 1", "SwitchX 600"];
-const SYN_RES = { G: "GANADOR", P: "PERDEDOR", B: "BREAK EVEN" };
-const SYN_TYPE = { C: "COMPRA", V: "VENTA" };
-const SYN_CHECK = [
-  { k: "pre", t: "Pre-mercado", items: [
-    "Verificar estado de ánimo y personal antes de operar.",
-    "Revisar el desarrollo de las operaciones de ayer (posiciones abiertas y cerradas).",
-    "Revisar decisiones tomadas el día de ayer.",
-    "Revisar calendario económico, noticias importantes, días festivos.",
-    "Tener lista calculadora de riesgo.",
-    "Revisar pares en lista de seguimiento, revisar los movimientos del mercado y escoger los mejores para operar, actualizar análisis, líneas, niveles, etc.",
-  ] },
-  { k: "antes", t: "Antes de cada operación", items: [
-    "¿LAS PROBABILIDADES DE ÉXITO ESTÁN A MI FAVOR?",
-    "¿OPERO LO QUE VEO, O LO QUE PIENSO QUE VA A HACER EL MERCADO?",
-  ] },
-  { k: "durante", t: "Durante cada operación", items: [
-    "SI NO HUBIESE ENTRADO EN LA OPERACIÓN CUANDO LO HICE, ¿ME GUSTARÍA ESTAR EN ELLA AHORA?",
-  ] },
-  { k: "post", t: "Post-mercado", items: [
-    "Completar diario de trading: emociones, pensamientos, decisiones, etc.",
-    "Actualizar pares en lista de seguimiento del día anterior, hacer copia de los gráficos para el día siguiente.",
-    "Planificar OPERACIONES del día siguiente (hora por hora).",
-  ] },
-];
-const emptySyn = () => ({ id: "", date: localDate(), asset: "", type: "C", lot: "", entry: "", sl: "", tp: "", res: "G", amt: "", pips: "", img1: "", img2: "", d1: "", d2: "", ts: 0 });
-const nn = (v) => { const n = Number(String(v ?? "").replace(",", ".")); return v === "" || v == null || !Number.isFinite(n) ? NaN : n; };
-const r2 = (n) => Math.round(n * 100) / 100;
-const fm = (n, d = 2) => (Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
-const fsm = (n) => (Number.isFinite(n) ? (n > 0 ? "+" : n < 0 ? "−" : "") + "$" + fm(Math.abs(n)) : "—");
-
-// Pips automáticos: ganador = distancia entrada→TP, perdedor = entrada→SL (en pips/puntos del índice)
-function autoPips(f) {
-  const e = nn(f.entry), ps = synPip(f.asset);
-  if (!Number.isFinite(e)) return NaN;
-  if (f.res === "G") { const t = nn(f.tp); return Number.isFinite(t) ? r2(Math.abs(t - e) / ps) : NaN; }
-  if (f.res === "P") { const s = nn(f.sl); return Number.isFinite(s) ? -r2(Math.abs(e - s) / ps) : NaN; }
-  return 0;
-}
-const synPip = (asset) => synthPip(String(asset || "").replace(/\s*\(1s\)/i, ""));
-
-function synRows(trades, inv) {
-  const rows = [...trades].sort((a, b) => (a.date === b.date ? (a.ts || 0) - (b.ts || 0) : a.date < b.date ? -1 : 1));
-  let bal = Number.isFinite(inv) ? inv : 0;
-  return rows.map((t, i) => { bal = r2(bal + t.amt); return { ...t, n: i + 1, bal }; });
-}
-function synStats(rows, inv) {
-  const w = rows.filter((t) => t.res === "G"), l = rows.filter((t) => t.res === "P"), b = rows.filter((t) => t.res === "B");
-  const buy = rows.filter((t) => t.type === "C"), sell = rows.filter((t) => t.type === "V");
-  const tot = rows.length;
-  const sumW = w.reduce((s, t) => s + t.amt, 0), sumL = l.reduce((s, t) => s + Math.abs(t.amt), 0);
-  const avgW = w.length ? sumW / w.length : 0, avgL = l.length ? sumL / l.length : 0;
-  const net = rows.reduce((s, t) => s + t.amt, 0);
-  const exp = tot ? (w.length / tot) * avgW - (l.length / tot) * avgL : 0;
-  const pct = (n) => (tot ? (n / tot) * 100 : 0);
-  return {
-    tot, w: w.length, l: l.length, b: b.length, pw: pct(w.length), pl: pct(l.length), pb: pct(b.length),
-    buy: buy.length, sell: sell.length, pbuy: pct(buy.length), psell: pct(sell.length),
-    sumW, sumL, avgW, avgL, ratio: avgL > 0 ? avgW / avgL : NaN, exp, expR: avgL > 0 ? exp / avgL : NaN,
-    pf: sumL > 0 ? sumW / sumL : sumW > 0 ? Infinity : NaN, pips: rows.reduce((s, t) => s + (t.pips || 0), 0),
-    net, rent: inv > 0 ? (net / inv) * 100 : NaN, bal: (Number.isFinite(inv) ? inv : 0) + net,
-  };
-}
-
-/* --- imágenes: se guardan comprimidas en IndexedDB (localStorage se llenaría) --- */
-const idbOpen = () => new Promise((res, rej) => { try { const r = indexedDB.open("pzfx_synlog", 1); r.onupgradeneeded = () => r.result.createObjectStore("img"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
-const idbDo = async (mode, fn) => { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction("img", mode); const rq = fn(tx.objectStore("img")); tx.oncomplete = () => { db.close(); res(rq && rq.result); }; tx.onerror = () => rej(tx.error); }); };
-const imgPut = (k, v) => idbDo("readwrite", (s) => s.put(v, k));
-const imgGet = (k) => idbDo("readonly", (s) => s.get(k));
-const imgDel = (k) => idbDo("readwrite", (s) => s.delete(k));
-const shrinkImg = (file, max = 1000, q = 0.72) => new Promise((res, rej) => {
-  const url = URL.createObjectURL(file); const im = new Image();
-  im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", q)); };
-  im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
-  im.src = url;
-});
-
-/* --- Excel (.xlsx) sin librerías: un ZIP sin compresión con XML --- */
-const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-function zipStore(files) {
-  const enc = new TextEncoder(), u16 = (n) => [n & 255, (n >> 8) & 255], u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
-  const parts = [], cen = []; let off = 0;
-  files.forEach((f) => {
-    const name = enc.encode(f.name), data = f.bytes || enc.encode(f.text), crc = crc32(data);
-    const lh = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)]);
-    parts.push(lh, name, data);
-    cen.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
-    off += lh.length + name.length + data.length;
-  });
-  const cdSize = cen.reduce((s, x) => s + x.length, 0);
-  const end = new Uint8Array([0x50, 0x4b, 5, 6, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), ...u16(0)]);
-  return new Blob([...parts, ...cen, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-}
-const colL = (i) => { let s = "", n = i + 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
-const xesc = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
-/* ---- Excel (.xlsx) con el formato de la plantilla "Mi Gestión de Riesgo" ---- */
-function xlStyles() {
-  const reg = (arr, key) => { const k = JSON.stringify(key); let i = arr.findIndex((e) => e.k === k); if (i < 0) { arr.push({ k, v: key }); i = arr.length - 1; } return i; };
-  const fonts = [], fills = [{ k: "n", v: "none" }, { k: "g", v: "gray125" }], borders = [], fmts = [], xfs = [];
-  const style = (o = {}) => {
-    const f = reg(fonts, { sz: o.sz || 8, b: !!o.b, u: !!o.u, c: o.c || "FF000000" });
-    const fl = o.fill ? reg(fills, o.fill) : 0;
-    const bd = reg(borders, o.border ? 1 : 0);
-    let nfid = 0;
-    if (o.fmt) { const bi = { "0": 1, "0.00": 2, "0%": 9 }[o.fmt]; nfid = bi || 164 + reg(fmts, o.fmt); }
-    return reg(xfs, { f, fl, bd, nfid, h: o.h || "", v: o.v || "", w: !!o.w });
-  };
-  style({ sz: 11 }); // estilo 0 por defecto
-  const xml = () => {
-    const fx = fonts.map((e) => `<font>${e.v.b ? "<b/>" : ""}${e.v.u ? "<u/>" : ""}<sz val="${e.v.sz}"/><color rgb="${e.v.c}"/><name val="Calibri"/><family val="2"/></font>`).join("");
-    const fl = fills.map((e) => (e.v === "none" || e.v === "gray125" ? `<fill><patternFill patternType="${e.v}"/></fill>` : `<fill><patternFill patternType="solid"><fgColor rgb="FF${e.v}"/><bgColor indexed="64"/></patternFill></fill>`)).join("");
-    const ln = (s) => `<${s} style="thin"><color rgb="FF000000"/></${s}>`;
-    const bx = borders.map((e) => (e.v ? `<border>${ln("left")}${ln("right")}${ln("top")}${ln("bottom")}<diagonal/></border>` : "<border><left/><right/><top/><bottom/><diagonal/></border>")).join("");
-    const nf = fmts.length ? `<numFmts count="${fmts.length}">${fmts.map((e, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xesc(e.v)}"/>`).join("")}</numFmts>` : "";
-    const xf = xfs.map((e) => `<xf numFmtId="${e.v.nfid}" fontId="${e.v.f}" fillId="${e.v.fl}" borderId="${e.v.bd}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment${e.v.h ? ` horizontal="${e.v.h}"` : ""}${e.v.v ? ` vertical="${e.v.v}"` : ""}${e.v.w ? ' wrapText="1"' : ""}/></xf>`).join("");
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${nf}<fonts count="${fonts.length}">${fx}</fonts><fills count="${fills.length}">${fl}</fills><borders count="${borders.length}">${bx}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xf}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-  };
-  return { style, xml };
-}
-function xlSheet() {
-  const rows = new Map(), heights = new Map(), merges = [];
-  const bad = (v) => v === "" || v == null || (typeof v === "number" && !Number.isFinite(v));
-  const set = (c, r, v, s, f) => {
-    const a = `r="${colL(c)}${r}" s="${s}"`;
-    let x;
-    if (f) x = `<c ${a}${typeof v === "string" ? ' t="str"' : ""}><f>${xesc(f)}</f>${bad(v) ? "" : `<v>${typeof v === "string" ? xesc(v) : v}</v>`}</c>`;
-    else if (bad(v)) x = `<c ${a}/>`;
-    else if (typeof v === "number") x = `<c ${a}><v>${v}</v></c>`;
-    else x = `<c ${a} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
-    if (!rows.has(r)) rows.set(r, new Map());
-    rows.get(r).set(c, x);
-  };
-  const box = (c1, r1, c2, r2, s) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (!(rows.has(r) && rows.get(r).has(c))) set(c, r, null, s); };
-  const merge = (c1, r1, c2, r2) => merges.push(`${colL(c1)}${r1}:${colL(c2)}${r2}`);
-  const sheetData = () => [...rows.keys()].sort((a, b) => a - b).map((r) => `<row r="${r}"${heights.has(r) ? ` ht="${heights.get(r)}" customHeight="1"` : ""}>${[...rows.get(r).keys()].sort((a, b) => a - b).map((c) => rows.get(r).get(c)).join("")}</row>`).join("");
-  return { set, box, merge, heights, merges, sheetData };
-}
-// data: { inv, meta, why, rows (synRows), st (synStats), pics: { "id|k": {bytes,w,h} } }
-function makeBitacoraXlsx(data) {
-  const { inv, meta, why, rows, st, pics = {} } = data;
-  const S = xlStyles(), s1 = xlSheet(), s2 = xlSheet();
-  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-  const FIRST = 16, END = Math.max(315, FIRST + rows.length + 40), LAST = Math.max(115, FIRST + rows.length + 40);
-  const M = "[$$-409]#,##0.00", MD = "[$$-409]#,##0.0";
-  const stl = {
-    banner: S.style({ sz: 24, b: 1, c: "FFFFFFFF", fill: "0A0D12", h: "center", v: "center" }),
-    tgL: S.style({ sz: 11, fill: "FFD965", h: "center", border: 1 }), tgV: S.style({ sz: 11, c: "FF0000FF", u: 1, h: "center", border: 1 }),
-    title: S.style({ sz: 12, b: 1, fill: "FFFF00", h: "center", v: "center", border: 1 }),
-    invL: S.style({ sz: 8, fill: "FFFF99", h: "center", v: "center", border: 1 }), invV: S.style({ sz: 9, fmt: M, v: "center", border: 1 }),
-    metaL: S.style({ sz: 11, fill: "FFD965", border: 1 }), metaV: S.style({ sz: 11, h: "center", border: 1 }),
-    band: S.style({ sz: 8, b: 1, c: "FFFFFFFF", fill: "13918B", h: "center", v: "center", border: 1 }),
-    sub: S.style({ sz: 8, fill: "D8D8D8", h: "center", v: "center", border: 1 }),
-    lab: (f) => S.style({ sz: 8, b: 1, fill: f, h: "center", v: "center", border: 1 }),
-    val: (fmt) => S.style({ sz: 8, fmt, h: "center", v: "center", border: 1 }),
-    reg: S.style({ sz: 12, b: 1, c: "FFFFFFFF", fill: "002060", h: "center", v: "center", border: 1 }),
-    th: S.style({ sz: 8, b: 1, fill: "FFFF00", h: "center", v: "center", border: 1 }),
-    cB: S.style({ sz: 8, h: "center", v: "center", border: 1 }),
-    cD: S.style({ sz: 8, fmt: "d/m/yyyy", h: "center", v: "center", border: 1 }),
-    cN: S.style({ sz: 8, fmt: "0.00##", h: "center", v: "center", border: 1 }),
-    cM: S.style({ sz: 8, fmt: M, h: "center", v: "center", border: 1 }),
-    cP: S.style({ sz: 8, fmt: "0.0", h: "center", v: "center", border: 1 }),
-    cBal: S.style({ sz: 8, fmt: M, fill: "FFFF99", h: "center", v: "center", border: 1 }),
-  };
-  const GREEN = "CAE8AA", RED = "FFA3A3", BLUE = "B4C6E7", GRAY = "AEABAB";
-  const R = (c) => `${c}${FIRST}:${c}${END}`;
-  // ---- cabecera
-  s1.heights.set(1, 90.75); s1.heights.set(2, 18); s1.heights.set(3, 26.25); s1.heights.set(14, 20.25); s1.heights.set(15, 18);
-  s1.set(1, 1, "PRECISION ZONE FX", stl.banner); s1.box(1, 1, 14, 1, stl.banner); s1.merge(1, 1, 14, 1);
-  s1.set(1, 2, "Telegram", stl.tgL); s1.set(2, 2, "https://t.me/+RkpZW3vHF5IwZTVh", stl.tgV, 'HYPERLINK("https://t.me/+RkpZW3vHF5IwZTVh","https://t.me/+RkpZW3vHF5IwZTVh")'); s1.box(2, 2, 4, 2, stl.tgV); s1.merge(2, 2, 4, 2);
-  s1.set(1, 3, "REGISTRO DE OPERACIONES TRADING · PRECISION ZONE FX", stl.title); s1.box(1, 3, 14, 3, stl.title); s1.merge(1, 3, 14, 3);
-  s1.set(1, 5, "INVERSIÓN", stl.invL); s1.set(2, 5, Number.isFinite(inv) ? inv : 0, stl.invV);
-  s1.set(9, 5, "Mi meta:", stl.metaL);
-  const metaTxt = [Number.isFinite(meta) ? "$" + fm(meta) : "", why || ""].filter(Boolean).join(" · ") || "escribe aquí tu meta y tu motivación";
-  s1.set(10, 5, metaTxt, stl.metaV); s1.box(10, 5, 14, 5, stl.metaV); s1.merge(10, 5, 14, 5);
-  // ---- métricas
-  [[1, 3, "RESULTADO"], [5, 7, "RATIO RIESGO BENEFICIO"], [9, 11, "TIPO"], [13, 14, "TOTAL"]].forEach(([a, b, t]) => { s1.set(a, 7, t, stl.band); s1.box(a, 7, b, 7, stl.band); s1.merge(a, 7, b, 7); });
-  [["/", "# Operaciones", "%", 1], ["/", "MONTO", "RELACIÓN", 5], ["/", "# Operaciones", "%", 9]].forEach(([a, b, c, col]) => { s1.set(col, 8, a, stl.sub); s1.set(col + 1, 8, b, stl.sub); s1.set(col + 2, 8, c, stl.sub); });
-  const tot = st.tot, pc = (n) => (tot ? n / tot : 0);
-  const D9 = pc(st.w), D10 = pc(st.l), D11 = pc(st.b);
-  const G9 = st.w ? st.avgW : 0, G10 = st.l ? -st.avgL : 0, H9 = G10 ? Math.abs(G9 / G10) : 0;
-  const O8 = st.sumW, O9 = -st.sumL;
-  const pf = O9 ? Math.abs(O8 / O9) : 0;
-  s1.set(1, 9, "GANADOR", stl.lab(GREEN)); s1.set(2, 9, st.w, stl.val("General"), `COUNTIF(${R("J")},"GANADOR")`); s1.set(3, 9, D9, stl.val("0.0%"), "IFERROR(C9/C12,0)");
-  s1.set(1, 10, "PERDEDOR", stl.lab(RED)); s1.set(2, 10, st.l, stl.val("General"), `COUNTIF(${R("J")},"PERDEDOR")`); s1.set(3, 10, D10, stl.val("0.0%"), "IFERROR(C10/C12,0)");
-  s1.set(1, 11, "BREAK EVEN", stl.lab(BLUE)); s1.set(2, 11, st.b, stl.val("General"), `COUNTIF(${R("J")},"BREAK EVEN")`); s1.set(3, 11, D11, stl.val("0.0%"), "IFERROR(C11/C12,0)");
-  s1.set(1, 12, "TOTAL ", stl.lab(GRAY)); s1.set(2, 12, tot, stl.val("General"), "SUM(C9:C11)"); s1.set(3, 12, tot ? 1 : 0, stl.val("0.0%"), "SUM(D9:D11)");
-  s1.set(5, 9, "GANANCIA MEDIA", stl.lab(GREEN)); s1.set(6, 9, G9, stl.val(MD), `IFERROR(SUMIF(${R("J")},"GANADOR",${R("K")})/C9,0)`); s1.set(7, 9, H9, stl.val("0.0"), "IFERROR(ABS(G9/G10),0)");
-  s1.set(5, 10, "RIESGO MEDIO", stl.lab(RED)); s1.set(6, 10, G10, stl.val(MD), `IFERROR(SUMIF(${R("J")},"PERDEDOR",${R("K")})/C10,0)`); s1.set(7, 10, 1, stl.val("General"));
-  s1.set(5, 12, "ESP. MATEMÁT", stl.lab(GRAY)); s1.set(6, 12, D9 * G9 + D10 * G10, stl.val(MD), "(D9*G9)+(D10*G10)"); s1.set(7, 12, D9 * H9 - D10, stl.val("0.00"), "(D9*H9)-(D10*H10)");
-  s1.set(9, 9, "COMPRA", stl.lab(GREEN)); s1.set(10, 9, st.buy, stl.val("General"), `COUNTIF(${R("E")},"COMPRA")`); s1.set(11, 9, pc(st.buy), stl.val("0.0%"), "IFERROR(K9/C12,0)");
-  s1.set(9, 10, "VENTA", stl.lab(RED)); s1.set(10, 10, st.sell, stl.val("General"), `COUNTIF(${R("E")},"VENTA")`); s1.set(11, 10, pc(st.sell), stl.val("0.0%"), "IFERROR(K10/C12,0)");
-  s1.set(9, 12, "PIPS", stl.lab(GRAY)); s1.set(10, 12, st.pips, stl.val("General"), `SUM(${R("L")})`);
-  s1.set(13, 8, "GANANCIA", stl.lab(GREEN)); s1.set(14, 8, O8, stl.val(M), `SUMIF(${R("J")},"GANADOR",${R("K")})`);
-  s1.set(13, 9, "PERDIDAS", stl.lab(RED)); s1.set(14, 9, O9, stl.val(M), `SUMIF(${R("J")},"PERDEDOR",${R("K")})`);
-  s1.set(13, 10, "PROFIT FACTOR", stl.lab(BLUE)); s1.set(14, 10, pf, stl.val("0.00"), "IFERROR(ABS(O8/O9),0)");
-  s1.set(12, 12, "RENTABILIDAD", stl.lab(GRAY)); s1.set(13, 12, inv > 0 ? (O8 + O9) / inv : 0, stl.val("0.0%"), "IFERROR((O8+O9)/C5,0)");
-  // ---- registro
-  s1.set(1, 14, "REGISTRO DE OPERACIONES", stl.reg); s1.box(1, 14, 14, 14, stl.reg); s1.merge(1, 14, 14, 14);
-  ["N° ", "FECHA", "DIVISA", "TIPO", "LOTE", "P.ENTRADA", "P.STOP LOSS", "P. TAKE PROFIT", "RESULTADO", "MONTO OBTENIDO", "PIPS", "BALANCE", "IMAGEN I", "IMAGEN II"].forEach((h, i) => s1.set(1 + i, 15, h, stl.th));
-  const drawings = [];
-  for (let r = FIRST; r <= LAST; r++) {
-    const t = rows[r - FIRST];
-    const num = (v) => { const n = nn(v); return Number.isFinite(n) ? n : null; };
-    s1.set(1, r, t ? t.n : null, stl.cB);
-    s1.set(2, r, t ? dayNum(t.date) + 25569 : null, stl.cD);
-    s1.set(3, r, t ? t.asset : null, stl.cB); s1.set(4, r, t ? SYN_TYPE[t.type] : null, stl.cB);
-    s1.set(5, r, t ? num(t.lot) : null, S.style({ sz: 8, fmt: "0.00", h: "center", v: "center", border: 1 }));
-    s1.set(6, r, t ? num(t.entry) : null, stl.cN); s1.set(7, r, t ? num(t.sl) : null, stl.cN); s1.set(8, r, t ? num(t.tp) : null, stl.cN);
-    s1.set(9, r, t ? SYN_RES[t.res] : null, stl.cB); s1.set(10, r, t ? t.amt : null, stl.cM); s1.set(11, r, t ? t.pips : null, stl.cP);
-    s1.set(12, r, t ? t.bal : "", stl.cBal, r === FIRST ? `IF(OR(J${r}="",K${r}=""),"",$C$5+K${r})` : `IF(OR(J${r}="",K${r}=""),"",M${r - 1}+K${r})`);
-    [1, 2].forEach((k) => {
-      const col = 12 + k, p = t && pics[`${t.id}|${k}`];
-      if (p) {
-        const mw = 86, mh = 66, sc = Math.min(mw / p.w, mh / p.h, 1);
-        drawings.push({ col, row: r - 1, w: Math.round(p.w * sc), h: Math.round(p.h * sc), bytes: p.bytes });
-        s1.heights.set(r, 54); s1.set(col, r, null, stl.cB);
-      } else s1.set(col, r, t ? (t["img" + k] && t["img" + k] !== "idb" ? t["img" + k] : "") : null, stl.cB);
-    });
-  }
-  // ---- hoja CHECK-LIST
-  const hdr = (c) => S.style({ sz: 11, b: 1, fill: c, v: "center" }), itm = S.style({ sz: 11, v: "center" });
-  const CL = [["CHECK LIST: PRE-MERCADO", "FF4B4B", SYN_CHECK[0].items, 1], ["CHECK LIST: ANTES DE CADA OPERACIÓN", "3399FF", SYN_CHECK[1].items, 10], ["CHECK LIST: DURANTE CADA OPERACIÓN", "3399FF", SYN_CHECK[2].items, 15], ["CHECK LIST: POST-MERCADO", "09AF09", SYN_CHECK[3].items, 19]];
-  CL.forEach(([t, c, items, r0]) => {
-    s2.set(0, r0, t, hdr(c)); s2.box(0, r0, 7, r0, hdr(c)); s2.merge(0, r0, 7, r0);
-    items.forEach((it, i) => { s2.set(0, r0 + 1 + i, `${i + 1}) ${it}`, itm); s2.box(0, r0 + 1 + i, 7, r0 + 1 + i, itm); s2.merge(0, r0 + 1 + i, 7, r0 + 1 + i); });
-  });
-  // ---- empaquetado
-  const cols1 = [3.71, 11.43, 11.43, 11.43, 11.43, 13.29, 13, 14.57, 12.86, 14, 17.57, 11.43, 12.57, 12.86].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
-  const dv = `<dataValidations count="2"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${R("E")}"><formula1>"COMPRA,VENTA"</formula1></dataValidation><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${R("J")}"><formula1>"GANADOR,PERDEDOR,BREAK EVEN"</formula1></dataValidation></dataValidations>`;
-  const sheet1 = `${X}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols1}</cols><sheetData>${s1.sheetData()}</sheetData><autoFilter ref="B15:O${LAST}"/><mergeCells count="${s1.merges.length}">${s1.merges.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>${dv}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>${drawings.length ? '<drawing r:id="rId1"/>' : ""}</worksheet>`;
-  const sheet2 = `${X}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="10.7" customWidth="1"/><col min="8" max="8" width="59.6" customWidth="1"/></cols><sheetData>${s2.sheetData()}</sheetData><mergeCells count="${s2.merges.length}">${s2.merges.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
-  const files = [
-    { name: "[Content_Types].xml", text: `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${drawings.length ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ""}</Types>` },
-    { name: "_rels/.rels", text: `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
-    { name: "xl/workbook.xml", text: `${X}<workbook ${NS}><bookViews><workbookView/></bookViews><sheets><sheet name="Registro de Operaciones" sheetId="1" r:id="rId1"/><sheet name="CHECK-LIST" sheetId="2" r:id="rId2"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>` },
-    { name: "xl/_rels/workbook.xml.rels", text: `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
-    { name: "xl/styles.xml", text: S.xml() },
-    { name: "xl/worksheets/sheet1.xml", text: sheet1 },
-    { name: "xl/worksheets/sheet2.xml", text: sheet2 },
-  ];
-  if (drawings.length) {
-    const E = 9525;
-    files.push({ name: "xl/worksheets/_rels/sheet1.xml.rels", text: `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>` });
-    files.push({ name: "xl/drawings/_rels/drawing1.xml.rels", text: `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${drawings.map((d, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${i + 1}.jpeg"/>`).join("")}</Relationships>` });
-    files.push({ name: "xl/drawings/drawing1.xml", text: `${X}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${drawings.map((d, i) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${d.col}</xdr:col><xdr:colOff>${3 * E}</xdr:colOff><xdr:row>${d.row}</xdr:row><xdr:rowOff>${3 * E}</xdr:rowOff></xdr:from><xdr:ext cx="${d.w * E}" cy="${d.h * E}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i + 2}" name="Captura ${i + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${d.w * E}" cy="${d.h * E}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join("")}</xdr:wsDr>` });
-    drawings.forEach((d, i) => files.push({ name: `xl/media/image${i + 1}.jpeg`, bytes: d.bytes }));
-  }
-  return zipStore(files);
-}
-const picInfo = (dataUrl) => new Promise((res, rej) => {
-  try {
-    const b = atob(String(dataUrl).split(",")[1] || ""), bytes = new Uint8Array(b.length);
-    for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
-    const im = new Image();
-    im.onload = () => res({ bytes, w: im.naturalWidth || 90, h: im.naturalHeight || 60 });
-    im.onerror = () => rej(new Error("img"));
-    im.src = dataUrl;
-  } catch (e) { rej(e); }
-});
-
-function Thumb({ ikey, url, onOpen, label }) {
-  const [src, setSrc] = useState(url || "");
-  useEffect(() => { let alive = true; if (ikey) imgGet(ikey).then((v) => { if (alive && v) setSrc(v); }).catch(() => {}); return () => { alive = false; }; }, [ikey]);
-  if (!src) return <span className="bx-muted">—</span>;
-  return <button type="button" className="mb-thumb" onClick={() => onOpen(src)} aria-label={`Ver ${label}`}><img src={src} alt={label} /></button>;
-}
-
-function Logbook({ storeKey }) {
-  const readJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
-  const [db, setDb] = useState(() => { const v = readJ(storeKey, null); return v && Array.isArray(v.trades) ? v : { v: 2, setup: { inv: "", meta: "", why: "" }, trades: [] }; });
-  const chKey = storeKey.replace("synlog", "synchk");
-  const [chk, setChk] = useState(() => readJ(chKey, { date: "", done: {} }));
-  const [tab, setTab] = useState("ops");
-  const [form, setForm] = useState(emptySyn);
-  const [gear, setGear] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [view, setView] = useState("");
-  const [busy, setBusy] = useState(false);
-  const fileRef = useRef(null);
-  const today = localDate();
-  const done = chk.date === today ? chk.done : {};
-  const persist = (next) => { setDb(next); try { localStorage.setItem(storeKey, JSON.stringify(next)); } catch (e) { setMsg("No se pudo guardar en este navegador (almacenamiento bloqueado)."); } };
-  const setSetup = (patch) => persist({ ...db, setup: { ...db.setup, ...patch } });
-  const tick = (id) => { const nd = { ...done, [id]: !done[id] }; const n = { date: today, done: nd }; setChk(n); try { localStorage.setItem(chKey, JSON.stringify(n)); } catch (e) {} };
-  const resetGroup = (g) => { const nd = { ...done }; g.items.forEach((_, i) => delete nd[`${g.k}${i}`]); const n = { date: today, done: nd }; setChk(n); try { localStorage.setItem(chKey, JSON.stringify(n)); } catch (e) {} };
-
-  const inv = nn(db.setup.inv);
-  const rows = useMemo(() => synRows(db.trades, inv), [db.trades, inv]);
-  const st = useMemo(() => synStats(rows, Number.isFinite(inv) ? inv : 0), [rows, inv]);
-  const meta = nn(db.setup.meta);
-  const metaPct = Number.isFinite(meta) && meta > 0 && Number.isFinite(inv) ? Math.max(0, Math.min(100, ((st.bal - inv) / (meta - inv)) * 100)) : null;
-
-  const set = (k, v) => { setMsg(""); setForm((f) => ({ ...f, [k]: v })); };
-  const pickImg = async (k, file) => {
-    if (!file) return;
-    try { const d = await shrinkImg(file); setForm((f) => ({ ...f, ["d" + k]: d, ["img" + k]: "" })); setMsg(""); } catch (e) { setMsg("No se pudo leer esa imagen. Prueba con otra captura."); }
-  };
-  const auto = autoPips(form);
-  const submit = async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    if (!form.asset.trim()) return setMsg("Escribe el activo o índice.");
-    if (!form.date) return setMsg("Elige la fecha.");
-    const raw = nn(form.amt);
-    if (form.res !== "B" && !(Number.isFinite(raw) && raw !== 0)) return setMsg("Escribe el monto obtenido (en USD, sin signo).");
-    const amt = form.res === "G" ? Math.abs(raw) : form.res === "P" ? -Math.abs(raw) : Number.isFinite(raw) ? raw : 0;
-    let pips = nn(form.pips);
-    if (!Number.isFinite(pips)) pips = Number.isFinite(auto) ? auto : 0;
-    else if (form.res === "G") pips = Math.abs(pips); else if (form.res === "P") pips = -Math.abs(pips);
-    const id = form.id || uid();
-    setBusy(true);
-    const rec = { id, date: form.date, asset: form.asset.trim(), type: form.type, lot: form.lot, entry: form.entry, sl: form.sl, tp: form.tp, res: form.res, amt, pips, img1: form.img1, img2: form.img2, ts: form.ts || Date.now() };
-    let warn = "";
-    for (const k of [1, 2]) {
-      const key = `${storeKey}|${id}|${k}`;
-      try {
-        if (form["d" + k]) { await imgPut(key, form["d" + k]); rec["img" + k] = "idb"; }
-        else if (!rec["img" + k] || rec["img" + k] !== "idb") await imgDel(key).catch(() => {});
-      } catch (err) { rec["img" + k] = ""; warn = " La imagen no se pudo guardar en este navegador: usa un enlace."; }
-    }
-    persist({ ...db, trades: form.id ? db.trades.map((x) => (x.id === form.id ? rec : x)) : [...db.trades, rec] });
-    setForm(emptySyn()); setBusy(false); setMsg("Operación guardada." + warn);
-  };
-  const edit = (t) => { setForm({ ...emptySyn(), ...t, amt: String(Math.abs(t.amt)), pips: String(t.pips), d1: "", d2: "" }); setTab("ops"); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const del = async (t) => {
-    if (!window.confirm("¿Eliminar esta operación de tu bitácora?")) return;
-    persist({ ...db, trades: db.trades.filter((x) => x.id !== t.id) });
-    for (const k of [1, 2]) await imgDel(`${storeKey}|${t.id}|${k}`).catch(() => {});
-  };
-
-  const download = (name, blob) => { const a = document.createElement("a"); const url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500); };
-  const backup = async () => {
-    const images = {};
-    for (const t of db.trades) for (const k of [1, 2]) if (t["img" + k] === "idb") { try { const v = await imgGet(`${storeKey}|${t.id}|${k}`); if (v) images[`${t.id}|${k}`] = v; } catch (e) {} }
-    download(`bitacora-sinteticos-respaldo-${localDate()}.json`, new Blob([JSON.stringify({ app: "precisionzonefx-bitacora-sinteticos", v: 2, setup: db.setup, trades: db.trades, images }, null, 2)], { type: "application/json" }));
-    setMsg("Respaldo descargado. Guárdalo en un lugar seguro.");
-  };
-  const restore = (e) => {
-    const f = e.target.files && e.target.files[0]; e.target.value = "";
-    if (!f) return;
-    const rd = new FileReader();
-    rd.onload = async () => {
-      try {
-        const j = JSON.parse(String(rd.result));
-        if (!j || j.app !== "precisionzonefx-bitacora-sinteticos" || !Array.isArray(j.trades)) throw new Error("x");
-        const ok = j.trades.filter((x) => x && x.date && x.asset && Number.isFinite(Number(x.amt))).map((x) => ({ ...emptySyn(), ...x, id: x.id || uid(), amt: Number(x.amt), pips: Number(x.pips) || 0, d1: "", d2: "" }));
-        if (db.trades.length && !window.confirm(`Esto reemplaza tus ${db.trades.length} operaciones actuales por ${ok.length} del respaldo. ¿Continuar?`)) return;
-        for (const t of ok) for (const k of [1, 2]) { const v = j.images && j.images[`${t.id}|${k}`]; if (v) { try { await imgPut(`${storeKey}|${t.id}|${k}`, v); t["img" + k] = "idb"; } catch (er) { t["img" + k] = ""; } } else if (t["img" + k] === "idb") t["img" + k] = ""; }
-        persist({ v: 2, setup: { inv: "", meta: "", why: "", ...(j.setup || {}) }, trades: ok });
-        setMsg(`Respaldo restaurado: ${ok.length} operaciones.`);
-      } catch (err) { setMsg("Ese archivo no es un respaldo válido de la bitácora de Sintéticos."); }
-    };
-    rd.readAsText(f);
-  };
-  const HEAD = ["N°", "FECHA", "ACTIVO/ÍNDICE", "TIPO", "LOTE", "P. ENTRADA", "P. STOP LOSS", "P. TAKE PROFIT", "RESULTADO", "MONTO OBTENIDO", "PIPS", "BALANCE", "IMAGEN I", "IMAGEN II"];
-  const imgTxt = (t, k) => (t["img" + k] === "idb" ? "Captura guardada en la app" : t["img" + k] || "");
-  const tableRows = () => rows.map((t) => [t.n, fmtDate(t.date), t.asset, SYN_TYPE[t.type], nn(t.lot), nn(t.entry), nn(t.sl), nn(t.tp), SYN_RES[t.res], t.amt, t.pips, t.bal, imgTxt(t, 1), imgTxt(t, 2)]);
-  const sumRows = () => [
-    ["RESUMEN", ""], ["INVERSIÓN", Number.isFinite(inv) ? inv : 0], ["BALANCE", r2(st.bal)], ["RENTABILIDAD %", Number.isFinite(st.rent) ? r2(st.rent) : ""],
-    ["GANADOR", st.w], ["% GANADOR", r2(st.pw)], ["PERDEDOR", st.l], ["% PERDEDOR", r2(st.pl)], ["BREAK EVEN", st.b], ["% BREAK EVEN", r2(st.pb)], ["TOTAL", st.tot],
-    ["GANANCIA MEDIA", r2(st.avgW)], ["RIESGO MEDIO", r2(st.avgL)], ["RELACIÓN RIESGO-BENEFICIO", Number.isFinite(st.ratio) ? r2(st.ratio) : ""],
-    ["ESP. MATEMÁT (monto)", r2(st.exp)], ["ESP. MATEMÁT (R)", Number.isFinite(st.expR) ? r2(st.expR) : ""], ["PROFIT FACTOR", Number.isFinite(st.pf) ? r2(st.pf) : st.pf === Infinity ? "∞" : ""], ["PIPS", r2(st.pips)],
-    ["COMPRA", st.buy], ["% COMPRA", r2(st.pbuy)], ["VENTA", st.sell], ["% VENTA", r2(st.psell)], ["GANANCIA TOTAL", r2(st.sumW)], ["PÉRDIDAS TOTAL", -r2(st.sumL)],
-  ];
-  const exportXlsx = async () => {
-    setMsg("Preparando tu Excel…");
-    try {
-      const pics = {};
-      for (const t of rows) for (const k of [1, 2]) if (t["img" + k] === "idb") { try { const d = await imgGet(`${storeKey}|${t.id}|${k}`); if (d) pics[`${t.id}|${k}`] = await picInfo(d); } catch (e) {} }
-      download(`bitacora-sinteticos-${localDate()}.xlsx`, makeBitacoraXlsx({ inv, meta, why: db.setup.why, rows, st, pics }));
-      setMsg("Excel (.xlsx) descargado con el formato de tu plantilla.");
-    } catch (e) { setMsg("No se pudo crear el Excel. Prueba con «Exportar CSV»."); }
-  };
-  const exportCsv = () => {
-    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const cell = (v) => q(typeof v === "number" ? String(v).replace(".", ",") : v);
-    const lines = [HEAD.map(q).join(";"), ...tableRows().map((r) => r.map(cell).join(";")), "", ...sumRows().map((r) => r.map(cell).join(";"))];
-    download(`bitacora-sinteticos-${localDate()}.csv`, new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
-    setMsg("Archivo CSV listo: ábrelo con Excel o Google Sheets.");
-  };
-  const resetAll = () => { if (window.confirm("¿Borrar TODA tu bitácora de este navegador? Antes guarda un respaldo.")) { db.trades.forEach((t) => [1, 2].forEach((k) => imgDel(`${storeKey}|${t.id}|${k}`).catch(() => {}))); persist({ v: 2, setup: { inv: "", meta: "", why: "" }, trades: [] }); setMsg("Bitácora vaciada."); } };
-
-  const Tile = ({ k, v, sub, tone, tid }) => (
-    <div className="mb-tile" data-testid={tid}><div className="mb-tile-k">{k}</div><div className="mb-tile-v" style={tone ? { color: tone } : undefined}>{v}</div>{sub && <div className="mb-tile-s">{sub}</div>}</div>
-  );
-  const POS = "var(--pos)", NEG = "var(--neg)";
-  const totalChk = SYN_CHECK.reduce((s, g) => s + g.items.length, 0), doneChk = Object.values(done).filter(Boolean).length;
-
-  return (
-    <div className="space-y-5" data-testid="logbook">
-      <div className="mb-warn" role="note" data-testid="log-warning">
-        <div className="font-black text-white">⚠️ Importante:</div>
-        <ul className="mt-2 space-y-1.5 text-sm">
-          <li>📱 Usa siempre el mismo celular y el mismo navegador. Tus datos se guardan ahí, no en una cuenta.</li>
-          <li>🗑️ No borres los datos del navegador, o pierdes tu bitácora.</li>
-          <li>💾 Cada semana toca ⚙️ y “Guardar respaldo”. Si cambias de celular, usa “Restaurar respaldo”.</li>
-          <li>📊 “Exportar Excel” lleva tus datos a Excel o Sheets.</li>
-        </ul>
-      </div>
-
-      {/* CONFIGURACIÓN + BALANCE */}
-      <section className="bx-card p-5 md:p-6" data-testid="log-setup">
-        <div className="flex items-center justify-between gap-3">
-          <div><h3 className="text-lg font-black text-white">Mi gestión de riesgo · Sintéticos</h3><p className="text-sm bx-muted">Configura tu capital y tu meta. El balance y la rentabilidad se calculan solos.</p></div>
-          <button type="button" className="bx-ghost" onClick={() => setGear((g) => !g)} aria-expanded={gear} aria-label="Respaldo y exportación" data-testid="log-gear">⚙️</button>
-        </div>
-        {gear && (
-          <div className="mt-3 flex flex-wrap gap-2" data-testid="log-tools">
-            <button type="button" className="bx-ghost" onClick={backup} data-testid="log-backup">💾 Guardar respaldo</button>
-            <button type="button" className="bx-ghost" onClick={() => fileRef.current?.click()} data-testid="log-restore">📂 Restaurar respaldo</button>
-            <button type="button" className="bx-ghost" onClick={exportXlsx} data-testid="log-xlsx">📊 Exportar Excel (.xlsx)</button>
-            <button type="button" className="bx-ghost" onClick={exportCsv} data-testid="log-export">📄 Exportar CSV</button>
-            <button type="button" className="bx-ghost mb-act danger" onClick={resetAll}>Vaciar bitácora</button>
-            <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={restore} data-testid="log-file" />
-          </div>
-        )}
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div><label className="bx-label" htmlFor="sl-inv">Inversión (USD)</label><input id="sl-inv" className="bx-input" inputMode="decimal" value={db.setup.inv} onChange={(e) => setSetup({ inv: e.target.value })} placeholder="Ej.: 100" data-testid="log-inv" /></div>
-          <div><label className="bx-label" htmlFor="sl-meta">Meta (USD)</label><input id="sl-meta" className="bx-input" inputMode="decimal" value={db.setup.meta} onChange={(e) => setSetup({ meta: e.target.value })} placeholder="Ej.: 1200" data-testid="log-meta" /></div>
-          <div className="sm:col-span-2"><label className="bx-label" htmlFor="sl-why">Mi motivación</label><input id="sl-why" className="bx-input" value={db.setup.why} onChange={(e) => setSetup({ why: e.target.value })} placeholder="¿Para qué quieres lograr esta meta?" /></div>
-        </div>
-        {metaPct !== null && (
-          <div className="mt-4" data-testid="log-metabar">
-            <div className="flex justify-between text-xs bx-muted"><span>Progreso hacia tu meta</span><span className="bx-num">{fm(metaPct, 0)}%</span></div>
-            <div className="mt-1 h-2 rounded-full overflow-hidden" style={{ background: "rgba(var(--fg),.1)" }}><div className="h-full rounded-full" style={{ width: metaPct + "%", background: "linear-gradient(90deg,#2196F3,#2196F3)", transition: "width .5s" }} /></div>
-          </div>
-        )}
-      </section>
-
-      {/* MÉTRICAS */}
-      <section data-testid="log-metrics">
-        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-          <Tile k="INVERSIÓN" v={Number.isFinite(inv) ? "$" + fm(inv) : "—"} tid="m-inv" />
-          <Tile k="BALANCE" v={"$" + fm(st.bal)} tone={st.net > 0 ? POS : st.net < 0 ? NEG : undefined} tid="m-bal" />
-          <Tile k="RENTABILIDAD" v={Number.isFinite(st.rent) ? (st.rent > 0 ? "+" : "") + fm(st.rent) + "%" : "—"} tone={st.rent > 0 ? POS : st.rent < 0 ? NEG : undefined} tid="m-rent" />
-          <Tile k="TOTAL OPERACIONES" v={st.tot} tid="m-tot" />
-          <Tile k="GANADOR" v={st.w} sub={fm(st.pw, 1) + "%"} tone={POS} tid="m-w" />
-          <Tile k="PERDEDOR" v={st.l} sub={fm(st.pl, 1) + "%"} tone={NEG} tid="m-l" />
-          <Tile k="BREAK EVEN" v={st.b} sub={fm(st.pb, 1) + "%"} tid="m-b" />
-          <Tile k="PIPS" v={(st.pips > 0 ? "+" : "") + fm(st.pips, 1)} tone={st.pips > 0 ? POS : st.pips < 0 ? NEG : undefined} tid="m-pips" />
-          <Tile k="GANANCIA MEDIA" v={"$" + fm(st.avgW)} tone={POS} tid="m-avgw" />
-          <Tile k="RIESGO MEDIO" v={"$" + fm(st.avgL)} tone={NEG} tid="m-avgl" />
-          <Tile k="RIESGO : BENEFICIO" v={Number.isFinite(st.ratio) ? "1 : " + fm(st.ratio) : "—"} tid="m-ratio" />
-          <Tile k="PROFIT FACTOR" v={st.pf === Infinity ? "∞" : Number.isFinite(st.pf) ? fm(st.pf) : "—"} tid="m-pf" />
-          <Tile k="ESP. MATEMÁT" v={fsm(st.exp)} sub={Number.isFinite(st.expR) ? `${st.expR > 0 ? "+" : ""}${fm(st.expR)} R por operación` : "relación riesgo-beneficio: —"} tone={st.exp > 0 ? POS : st.exp < 0 ? NEG : undefined} tid="m-exp" />
-          <Tile k="COMPRA" v={st.buy} sub={fm(st.pbuy, 1) + "%"} tid="m-buy" />
-          <Tile k="VENTA" v={st.sell} sub={fm(st.psell, 1) + "%"} tid="m-sell" />
-          <Tile k="GANANCIA / PÉRDIDAS" v={<span><span style={{ color: POS }}>${fm(st.sumW)}</span><span className="bx-muted"> / </span><span style={{ color: NEG }}>${fm(st.sumL)}</span></span>} tid="m-gp" />
-        </div>
-      </section>
-
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bitácora">
-        {[["ops", "Registro de operaciones"], ["chk", `Check-list (${doneChk}/${totalChk})`]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={`bx-pill ${tab === k ? "on" : ""}`} onClick={() => setTab(k)} data-testid={`log-tab-${k}`}>{l}</button>)}
-      </div>
-
-      {tab === "ops" && (<>
-        <section className="bx-card p-5" data-testid="log-form">
-          <h3 className="text-lg font-black text-white">{form.id ? "Editar operación" : "Registrar operación"}</h3>
-          <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div><label className="bx-label" htmlFor="lg-date">Fecha</label><input id="lg-date" type="date" className="bx-input" value={form.date} onChange={(e) => set("date", e.target.value)} required data-testid="lg-date" /></div>
-            <div><label className="bx-label" htmlFor="lg-asset">Activo / índice</label><input id="lg-asset" list="syn-assets" className="bx-input" value={form.asset} onChange={(e) => set("asset", e.target.value)} placeholder="Boom 1000, Step Index 100…" data-testid="lg-asset" /><datalist id="syn-assets">{SYN_ASSETS.map((a) => <option key={a} value={a} />)}</datalist></div>
-            <div><label className="bx-label" htmlFor="lg-type">Tipo</label><select id="lg-type" className="bx-input" value={form.type} onChange={(e) => set("type", e.target.value)} data-testid="lg-type">{Object.entries(SYN_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-            <div><label className="bx-label" htmlFor="lg-lot">Lote</label><input id="lg-lot" className="bx-input" inputMode="decimal" value={form.lot} onChange={(e) => set("lot", e.target.value)} placeholder="Ej.: 0.20" data-testid="lg-lot" /></div>
-            <div><label className="bx-label" htmlFor="lg-entry">P. entrada</label><input id="lg-entry" className="bx-input" inputMode="decimal" value={form.entry} onChange={(e) => set("entry", e.target.value)} data-testid="lg-entry" /></div>
-            <div><label className="bx-label" htmlFor="lg-sl">P. stop loss</label><input id="lg-sl" className="bx-input" inputMode="decimal" value={form.sl} onChange={(e) => set("sl", e.target.value)} data-testid="lg-sl" /></div>
-            <div><label className="bx-label" htmlFor="lg-tp">P. take profit</label><input id="lg-tp" className="bx-input" inputMode="decimal" value={form.tp} onChange={(e) => set("tp", e.target.value)} data-testid="lg-tp" /></div>
-            <div><label className="bx-label" htmlFor="lg-res">Resultado</label><select id="lg-res" className="bx-input" value={form.res} onChange={(e) => set("res", e.target.value)} data-testid="lg-res">{Object.entries(SYN_RES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-            <div><label className="bx-label" htmlFor="lg-amt">Monto obtenido (USD)</label><input id="lg-amt" className="bx-input" inputMode="decimal" value={form.amt} onChange={(e) => set("amt", e.target.value)} placeholder={form.res === "P" ? "Lo que perdiste, sin signo" : "Ej.: 25"} data-testid="lg-amt" /></div>
-            <div><label className="bx-label" htmlFor="lg-pips">Pips (opcional)</label><input id="lg-pips" className="bx-input" inputMode="decimal" value={form.pips} onChange={(e) => set("pips", e.target.value)} placeholder={Number.isFinite(auto) ? `Auto: ${fm(auto, 1)}` : "Se calcula con entrada y TP/SL"} data-testid="lg-pips" /></div>
-            {[1, 2].map((k) => (
-              <div key={k} className="sm:col-span-1 lg:col-span-1">
-                <span className="bx-label">{k === 1 ? "Imagen I · inicial" : "Imagen II · final"}</span>
-                {form["d" + k] || form["img" + k] === "idb" ? (
-                  <div className="flex items-center gap-2"><Thumb ikey={form["d" + k] ? "" : `${storeKey}|${form.id}|${k}`} url={form["d" + k]} onOpen={setView} label={`Imagen ${k}`} /><button type="button" className="bx-ghost mb-act" onClick={() => setForm((f) => ({ ...f, ["d" + k]: "", ["img" + k]: "" }))}>Quitar</button></div>
-                ) : (
-                  <div className="flex flex-col gap-1.5">
-                    <label className="bx-ghost mb-act text-center cursor-pointer">Subir captura<input type="file" accept="image/*" className="sr-only" onChange={(e) => { pickImg(k, e.target.files && e.target.files[0]); e.target.value = ""; }} data-testid={`lg-img${k}`} /></label>
-                    <input className="bx-input" style={{ padding: ".35rem .6rem", fontSize: ".75rem" }} value={form["img" + k]} onChange={(e) => set("img" + k, e.target.value)} placeholder="o pega un enlace" aria-label={`Enlace imagen ${k}`} />
-                  </div>
-                )}
-              </div>
-            ))}
-            <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-2">
-              <button type="submit" className="bx-btn px-4 py-2 text-sm" disabled={busy} data-testid="log-save">{form.id ? "Guardar cambios" : "Guardar operación"}</button>
-              {form.id && <button type="button" className="bx-ghost" onClick={() => setForm(emptySyn())}>Cancelar</button>}
-              {msg && <span className="text-sm bx-ink2" role="status" data-testid="log-msg">{msg}</span>}
-            </div>
-          </form>
-        </section>
-
-        <section className="bx-card p-4 md:p-5">
-          <div className="text-xs uppercase tracking-[0.18em] bx-muted mb-3">{rows.length} operación{rows.length === 1 ? "" : "es"}</div>
-          <div className="overflow-x-auto">
-            <table className="mb-table" style={{ minWidth: 1180 }} data-testid="log-table">
-              <thead><tr>{HEAD.map((h) => <th key={h}>{h}</th>)}<th /></tr></thead>
-              <tbody>
-                {[...rows].reverse().map((t) => (
-                  <tr key={t.id} data-testid="log-row">
-                    <td className="bx-num">{t.n}</td><td className="bx-num">{fmtDate(t.date)}</td><td className="font-bold text-white">{t.asset}</td><td>{SYN_TYPE[t.type]}</td>
-                    <td className="bx-num">{t.lot || "—"}</td><td className="bx-num">{t.entry || "—"}</td><td className="bx-num">{t.sl || "—"}</td><td className="bx-num">{t.tp || "—"}</td>
-                    <td><span className="mb-badge" style={{ background: t.res === "G" ? "rgba(33,150,243,.14)" : t.res === "P" ? "rgba(149,152,161,.14)" : "rgba(var(--fg),.08)", color: t.res === "G" ? "var(--pos)" : t.res === "P" ? "var(--neg)" : "var(--cardink2)" }}>{SYN_RES[t.res]}</span></td>
-                    <td className="bx-num font-bold" style={{ color: t.amt > 0 ? "var(--pos)" : t.amt < 0 ? "var(--neg)" : "var(--cardink2)" }}>{fsm(t.amt)}</td>
-                    <td className="bx-num">{fm(t.pips, 1)}</td><td className="bx-num font-bold text-white">${fm(t.bal)}</td>
-                    <td><Thumb ikey={t.img1 === "idb" ? `${storeKey}|${t.id}|1` : ""} url={t.img1 && t.img1 !== "idb" ? t.img1 : ""} onOpen={setView} label="Imagen I" /></td>
-                    <td><Thumb ikey={t.img2 === "idb" ? `${storeKey}|${t.id}|2` : ""} url={t.img2 && t.img2 !== "idb" ? t.img2 : ""} onOpen={setView} label="Imagen II" /></td>
-                    <td><div className="flex gap-1.5"><button type="button" className="bx-ghost mb-act" onClick={() => edit(t)}>Editar</button><button type="button" className="bx-ghost mb-act danger" onClick={() => del(t)} aria-label="Eliminar operación">✕</button></div></td>
-                  </tr>
-                ))}
-                {rows.length === 0 && <tr><td colSpan={15} className="text-center bx-muted py-6">Todavía no has registrado operaciones. Define tu inversión arriba y guarda la primera.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </>)}
-
-      {tab === "chk" && (
-        <section className="space-y-3" data-testid="log-check">
-          <div className="bx-card p-4 flex flex-wrap items-center justify-between gap-2">
-            <div><div className="font-black text-white">Check-list de hoy · {fmtDate(today)}</div><div className="text-xs bx-muted">Se reinicia solo cada día. Marca cada punto antes de avanzar.</div></div>
-            <span className="mb-badge" style={{ background: doneChk === totalChk ? "rgba(33,150,243,.16)" : "rgba(33,150,243,.14)", color: doneChk === totalChk ? "var(--pos)" : "var(--accent)" }}>{doneChk} / {totalChk}</span>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {SYN_CHECK.map((g) => {
-              const n = g.items.filter((_, i) => done[`${g.k}${i}`]).length;
-              return (
-                <div key={g.k} className="bx-card p-4" data-testid={`chk-${g.k}`}>
-                  <div className="flex items-center justify-between gap-2"><div className="font-extrabold" style={{ color: "var(--accent)" }}>{g.t}</div><span className="text-xs bx-muted bx-num">{n}/{g.items.length}</span></div>
-                  <ul className="mt-3 space-y-2">
-                    {g.items.map((it, i) => (
-                      <li key={i}><label className="flex gap-2.5 text-sm leading-snug cursor-pointer" style={{ color: done[`${g.k}${i}`] ? "var(--cardink2)" : "var(--cardink)" }}>
-                        <input type="checkbox" className="pz-check mt-0.5" checked={!!done[`${g.k}${i}`]} onChange={() => tick(`${g.k}${i}`)} data-testid={`chk-${g.k}-${i}`} /><span style={{ textDecoration: done[`${g.k}${i}`] ? "line-through" : "none" }}>{it}</span>
-                      </label></li>
-                    ))}
-                  </ul>
-                  <button type="button" className="mt-3 text-xs font-bold underline bx-muted" onClick={() => resetGroup(g)}>Reiniciar</button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {view && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/85 p-4" onClick={() => setView("")} role="dialog" aria-modal="true" aria-label="Captura" data-testid="log-lightbox">
-          <img src={view} alt="Captura de la operación" style={{ maxWidth: "100%", maxHeight: "92vh", borderRadius: 12 }} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ----------------------------- Manual de Operativa (antes "Tutorial") ----------------------------- */
-const TUT_STEPS = [
-  "Lee el mensaje de la señal completo: activo, dirección (BUY o SELL), PE, SL y los TP.",
-  "Copia los parámetros exactos tal como llegan al canal; no los redondees ni los cambies.",
-  "Abre el activo en tu plataforma y elige BUY o SELL según la señal.",
-  "Coloca el PE (orden límite o a mercado, según indique el mensaje), el SL y el TP.",
-  "Usa el lotaje que te toque según tu riesgo. Nunca sobrelotees.",
-  "Cuando el precio llegue al primer TP, gestiona el parcial como indique el canal.",
-  "Mueve el SL al precio de entrada (BE) cuando se indique, para cerrar sin pérdida si el mercado se devuelve.",
-  "Sigue las actualizaciones del canal hasta el cierre y registra el resultado en tu Bitácora.",
-];
-const TUT_LANG = [
-  ["BUY (compra) / SELL (venta) 📊", "Cuando compras ganas si el precio sube y cuando vendes ganas si el precio baja."],
-  ["PE (punto de entrada) 🟢", "Es el nivel exacto en el que abriste tu operación (compra o venta)."],
-  ["SL (stop loss) ❌", "Es el nivel exacto en el que se cerrará tu operación para tener una pérdida controlada y proteger el capital."],
-  ["TP (take profit) ✅", "Es el nivel exacto que colocas en el mercado para que tu operación se cierre automáticamente cuando alcanza la ganancia definida."],
-  ["BE (break even) 🟰", "Acción de mover el stop loss al precio de entrada para cerrar sin pérdida ni ganancia si el mercado se devuelve."],
-  ["RR (Riesgo-Beneficio) 📏", "Lo que estamos dispuestos a perder por operación buscando X veces lo arriesgado. Ejemplos: arriesgar $2 buscando $20 es RR 1:10; arriesgar $2 buscando $10 es RR 1:5."],
-];
-const TUT_RULES = [
-  ["Gestión del Tiempo", "Prioriza tu familia y tus actividades laborales. Dedica tiempo únicamente a las sesiones de ejecución de señales."],
-  ["En caso de pérdida", "Acepta el resultado como parte del proceso. Si tocas Stop Loss, cierra la plataforma hasta el día siguiente y no envíes comentarios negativos al chat."],
-  ["En caso de ganancia", "Toma profit y retírate hasta la siguiente jornada, manteniendo la calma aunque no alcance el objetivo exacto."],
-  ["Ejecución de Operaciones", "Sigue al pie de la letra las instrucciones: cierra en negativo cuando se indique, aguantando máximo 1 o 2 velas adicionales solo dentro de la zona de invalidez. Respeta el SL. Prohibido el sobreloteo y las reentradas no autorizadas."],
-  ["Evaluación Semanal", "Haz el balance los viernes al finalizar la última sesión, enfocándote en la gestión semanal y no en las fluctuaciones diarias."],
-  ["Mentalidad sobre el Dinero", "Es una herramienta de trabajo. No operes por necesidad y no retires fondos hasta alcanzar la meta."],
-];
-function OperativaManual() {
-  return (
-    <div className="space-y-6" data-testid="manual-view">
-      <section className="bx-card p-5 md:p-6">
-        <h3 className="text-xl font-black text-white">Cómo tomar una señal, paso a paso</h3>
-        <ol className="mt-4 space-y-3">
-          {TUT_STEPS.map((s, i) => <li key={i} className="flex gap-3 text-sm leading-relaxed" style={{ color: "var(--cardink2)" }}><span className="mb-num" aria-hidden="true">{i + 1}</span><span>{s}</span></li>)}
-        </ol>
-        <p className="mt-4 text-xs bx-muted">Las instrucciones del canal siempre mandan sobre esta guía.</p>
-      </section>
-
-      <section>
-        <h3 className="text-xl font-black text-white">Lenguaje que más usamos</h3>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {TUT_LANG.map(([k, v]) => <div key={k} className="bx-card p-4"><div className="font-extrabold text-white">{k}</div><p className="mt-1 text-sm leading-relaxed bx-ink2">{v}</p></div>)}
-        </div>
-      </section>
-
-      <section>
-        <h3 className="text-xl font-black text-white">Reglas de disciplina 🏆</h3>
-        <p className="mt-1 text-sm bx-muted max-w-3xl">Estas reglas son la base de disciplina de PRECISION ZONE FX para todo lo que operes.</p>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {TUT_RULES.map(([k, v]) => <div key={k} className="bx-card p-4" data-testid={`rule-${k.split(" ")[0].toLowerCase()}`}><div className="font-extrabold" style={{ color: "var(--accent)" }}>{k}</div><p className="mt-1 text-sm leading-relaxed bx-ink2">{v}</p></div>)}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-/* ----------------------------- Mi Acceso (portal del miembro) ----------------------------- */
-/* ----------------------------- MODAL "MI ACCESO" (glassmorphism) ----------------------------- */
-const EyeBtn = ({ show, onClick }) => (
-  <button type="button" className="pz-eye" onClick={onClick} aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={show} data-testid="pw-toggle">
-    {show
-      ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A9.9 9.9 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.5.9-1.6 2.4-3.2 3.7M6.6 7.6C4.5 9 3.2 10.9 2.5 12c1 1.8 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9M9.9 10a3 3 0 0 0 4.1 4.1" /></svg>
-      : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12C3.5 10.2 7 6 12 6s8.5 4.2 9.5 6c-1 1.8-4.5 6-9.5 6s-8.5-4.2-9.5-6z" /><circle cx="12" cy="12" r="3" /></svg>}
-  </button>
-);
-function PwField({ id, label, value, onChange, show, setShow, autoComplete, testid }) {
-  return (
-    <div>
-      <label className="bx-label" htmlFor={id}>{label}</label>
-      <div className="relative">
-        <input id={id} className="bx-input" style={{ paddingRight: "2.8rem" }} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} autoCapitalize="off" spellCheck={false} data-testid={testid} />
-        <EyeBtn show={show} onClick={() => setShow(!show)} />
-      </div>
-    </div>
-  );
-}
-
-function MemberLoginForm({ onSuccess, goSignup }) {
-  const [id, setId] = useState("");
-  const [pw, setPw] = useState("");
-  const [show, setShow] = useState(false);
-  const [rem, setRem] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(null);
-  const submit = async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    if (!id.trim() || !pw) return setErr({ t: "Escribe tu usuario o teléfono de Telegram y tu contraseña." });
-    setBusy(true); setErr(null);
-    try {
-      const r = await memberAuth(id, pw);
-      if (!r.ok) {
-        setErr(r.noPass
-          ? { t: "Aún no creaste tu contraseña en este dispositivo.", d: "Entra por «Nuevo miembro», escribe tu nombre y tu usuario o teléfono, y crea tu contraseña." , signup: true }
-          : { t: "Usuario o contraseña incorrectos.", d: "Revisa que sea tu usuario o teléfono de Telegram. Si todavía no te autorizamos, entra por «Nuevo miembro»." });
-        setBusy(false); return;
-      }
-      if (memberLeft(r.rec) <= 0) { setErr({ t: "Tu acceso VIP venció.", d: `Tu plan terminó el ${fmtDate(memberEnd(r.rec))}. Escribe a soporte para renovarlo.` }); setBusy(false); return; }
-      writeSess({ u: id.trim(), k: r.k }, rem);
-      setBusy(false); onSuccess();
-    } catch (e2) {
-      setBusy(false);
-      setErr(e2 && e2.code === 400 ? { t: "Revisa tu usuario.", d: "Escribe tu usuario de Telegram (por ejemplo @usuario) o tu número de teléfono completo." } : { t: "No pudimos verificar tu acceso.", d: "Revisa tu conexión e inténtalo de nuevo. Si sigue igual, escribe a soporte." });
-    }
-  };
-  return (
-    <form onSubmit={submit} className="space-y-4" data-testid="login-form" noValidate>
-      <div>
-        <label className="bx-label" htmlFor="pz-id">Usuario o teléfono de Telegram</label>
-        <input id="pz-id" className="bx-input" value={id} onChange={(e) => setId(e.target.value)} placeholder="@usuario  ·  +58 412 0000000" autoComplete="username" autoCapitalize="off" spellCheck={false} data-testid="member-input" />
-      </div>
-      <PwField id="pz-pw" label="Contraseña" value={pw} onChange={setPw} show={show} setShow={setShow} autoComplete="current-password" testid="member-pass" />
-      <label className="flex items-center gap-2 text-sm cursor-pointer select-none" style={{ color: "var(--cardink2)" }}>
-        <input type="checkbox" checked={rem} onChange={(e) => setRem(e.target.checked)} className="pz-check" data-testid="member-remember" /> Recordarme en este dispositivo
-      </label>
-      {err && (
-        <div className="pz-alert" role="alert" data-testid="member-denied">
-          <div className="font-extrabold text-white text-sm">{err.t}</div>
-          {err.d && <p className="mt-1 text-[13px] leading-relaxed" style={{ color: "var(--cardink2)" }}>{err.d}</p>}
-          {err.signup && <button type="button" className="mt-2 mr-3 text-[13px] font-bold underline" style={{ color: "var(--accent)" }} onClick={goSignup}>Ir a Nuevo miembro</button>}
-          <a href={`https://t.me/${MEMBER_SUPPORT}`} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-[13px] font-bold underline" style={{ color: "var(--accent)" }} data-testid="member-support">Escribir a soporte en Telegram</a>
-        </div>
-      )}
-      <button type="submit" className="bx-btn w-full py-3 text-base" disabled={busy} data-testid="member-enter">{busy ? "Verificando…" : "Entrar"}</button>
-      <p className="text-center text-[13px]" style={{ color: "var(--cardink2)" }}>¿Aún no eres miembro? <button type="button" className="font-bold underline" style={{ color: "var(--accent)" }} onClick={goSignup}>Solicita tu acceso</button></p>
-    </form>
-  );
-}
-
-function NewMemberFlow({ goLogin, onSuccess }) {
-  const [step, setStep] = useState(1);
-  const [name, setName] = useState("");
-  const [ident, setIdent] = useState("");
-  const [pw, setPw] = useState("");
-  const [pw2, setPw2] = useState("");
-  const [show, setShow] = useState(false);
-  const [err, setErr] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [found, setFound] = useState(null);
-  const [payOpen, setPayOpen] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(localDate());
-  const [sel, setSel] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const clr = () => setErr(null);
-
-  const amt = Number(String(amount).replace(",", "."));
-  const amtOk = amount !== "" && Number.isFinite(amt) && amt > 0;
-  const matches = amtOk ? detectPlan(amt) : [];
-  const eff = sel || (matches.length === 1 ? { ch: matches[0].ch, plan: matches[0].plan } : null);
-  const plansFor = (ch) => PRICE_TABLE.filter((x) => x.ch === ch);
-  const ready = name.trim().length >= 2 && parseIdent(ident) && amtOk && /^\d{4}-\d{2}-\d{2}$/.test(date);
-  const msg = ready ? [
-    "Hola 👋 Ya hice mi pago. Estos son mis datos para activar Mi Acceso:",
-    `Nombre: ${name.trim()}`,
-    `Telegram: ${ident.trim()}`,
-    `Canal: ${eff ? `${M_CH[eff.ch]} · ${M_PLAN[eff.plan].label}` : "(por confirmar)"}`,
-    `Monto: $${amt} · Fecha: ${fmtDate(date)}`,
-    "Adjunto la captura del pago.",
-  ].join("\n") : "";
-  const copy = async () => { try { await navigator.clipboard.writeText(msg); setCopied(true); setTimeout(() => setCopied(false), 2200); } catch (e) { setErr({ t: "No se pudo copiar.", d: "Selecciona el mensaje y cópialo a mano." }); } };
-
-  const cont = async () => {
-    if (busy) return;
-    clr();
-    if (name.trim().length < 2) return setErr({ t: "Escribe tu nombre." });
-    if (!parseIdent(ident)) return setErr({ t: "Escribe tu usuario de Telegram (por ejemplo @usuario) o tu número de teléfono completo." });
-    setBusy(true);
-    try {
-      const { p, rec } = await memberLookup(ident);
-      if (!rec) { setPayOpen(true); setErr({ t: "Todavía no apareces como miembro autorizado.", d: "Haz tu pago y envíanos tus datos con el mensaje de abajo. Cuando te autoricemos, vuelve aquí y pulsa Continuar." }); }
-      else if (memberLeft(rec) <= 0) setErr({ t: "Tu acceso VIP venció.", d: `Tu plan terminó el ${fmtDate(memberEnd(rec))}. Escribe a soporte para renovarlo.`, sup: true });
-      else if (!nameMatches(name, rec.n)) setErr({ t: "El nombre no coincide con el que registramos.", d: "Escríbelo igual que en el mensaje que nos enviaste con tu pago.", sup: true });
-      else if (rec.pw || credRead()[derId(p)]) setErr({ t: "Ya tienes contraseña.", d: "Inicia sesión como miembro.", login: true });
-      else { setFound({ p, rec }); setStep(2); }
-    } catch (e) {
-      setErr(e && e.code === 400 ? { t: "Revisa tu usuario.", d: "Escribe tu usuario de Telegram (por ejemplo @usuario) o tu número de teléfono completo." } : { t: "No pudimos verificar tu acceso.", d: "Revisa tu conexión e inténtalo de nuevo.", sup: true });
-    }
-    setBusy(false);
-  };
-  const finish = async () => {
-    if (busy) return;
-    clr();
-    if (!pwOk(pw)) return setErr({ t: "La contraseña necesita mínimo 8 caracteres, con letras y números." });
-    if (pw !== pw2) return setErr({ t: "Las contraseñas no coinciden." });
-    setBusy(true);
-    try {
-      const ps = randHex(16), pwh = await pwDerive(pw, found.p, ps);
-      credSave(found.p, { ps, pw: pwh, ts: Date.now() });
-      writeSess({ u: ident.trim(), k: pwh }, true);
-      setBusy(false); onSuccess();
-    } catch (e) { setBusy(false); setErr({ t: "Tu navegador no permite cifrar la contraseña.", d: "Usa Chrome, Edge o Safari actualizados." }); }
-  };
-
-  const alertBox = err && (
-    <div className="pz-alert" role="alert" data-testid="signup-error">
-      <div className="font-extrabold text-white text-sm">{err.t}</div>
-      {err.d && <p className="mt-1 text-[13px] leading-relaxed" style={{ color: "var(--cardink2)" }}>{err.d}</p>}
-      {err.login && <button type="button" className="mt-2 text-[13px] font-bold underline" style={{ color: "var(--accent)" }} onClick={goLogin}>Ir a iniciar sesión</button>}
-      {err.sup && <a href={`https://t.me/${MEMBER_SUPPORT}`} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-[13px] font-bold underline" style={{ color: "var(--accent)" }}>Escribir a soporte en Telegram</a>}
-    </div>
-  );
-
-  if (step === 2) {
-    return (
-      <div className="space-y-4" data-testid="signup-password">
-        <div className="text-center">
-          <div className="mx-auto w-12 h-12 rounded-full flex items-center justify-center text-2xl" style={{ background: "rgba(33,150,243,.16)", color: "#2196F3" }} aria-hidden="true">✓</div>
-          <h3 className="mt-3 text-xl font-black text-white">¡Estás autorizado, {found.rec.n.split(" ")[0]}!</h3>
-          <p className="mt-1 text-[13px] leading-relaxed" style={{ color: "var(--cardink2)" }}>Crea tu contraseña para activar tu cuenta. Después entras siempre con tu usuario o teléfono de Telegram y esta contraseña.</p>
-        </div>
-        <PwField id="sg-pw" label="Crea tu contraseña" value={pw} onChange={(v) => { clr(); setPw(v); }} show={show} setShow={setShow} autoComplete="new-password" testid="sg-pass" />
-        <PwField id="sg-pw2" label="Repite la contraseña" value={pw2} onChange={(v) => { clr(); setPw2(v); }} show={show} setShow={setShow} autoComplete="new-password" testid="sg-pass2" />
-        <ul className="text-[12px] space-y-0.5" style={{ color: "var(--cardink2)" }}>
-          <li style={{ color: pw.length >= 8 ? "#2196F3" : undefined }}>{pw.length >= 8 ? "✓" : "•"} Mínimo 8 caracteres</li>
-          <li style={{ color: /[A-Za-z]/.test(pw) && /\d/.test(pw) ? "#2196F3" : undefined }}>{/[A-Za-z]/.test(pw) && /\d/.test(pw) ? "✓" : "•"} Letras y números</li>
-        </ul>
-        {alertBox}
-        <div className="flex gap-2"><button type="button" className="bx-ghost" onClick={() => { clr(); setStep(1); }}>Atrás</button><button type="button" className="bx-btn flex-1 py-3" disabled={busy} onClick={finish} data-testid="signup-finish">{busy ? "Activando…" : "Activar mi cuenta"}</button></div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4" data-testid="signup-flow">
-      <p className="text-[13px] leading-relaxed" style={{ color: "var(--cardink2)" }}>Si ya pagaste y te autorizamos, escribe tus datos y pulsa Continuar para crear tu contraseña.</p>
-      <div><label className="bx-label" htmlFor="sg-name">Tu nombre</label><input id="sg-name" className="bx-input" value={name} onChange={(e) => { clr(); setName(e.target.value); }} placeholder="Ej.: Carlos Pérez" autoComplete="name" data-testid="sg-name" /></div>
-      <div><label className="bx-label" htmlFor="sg-id">Usuario o teléfono de Telegram</label><input id="sg-id" className="bx-input" value={ident} onChange={(e) => { clr(); setIdent(e.target.value); }} placeholder="@usuario  ·  +58 412 0000000" autoCapitalize="off" spellCheck={false} data-testid="sg-ident" /></div>
-      {alertBox}
-      <button type="button" className="bx-btn w-full py-3 text-base" disabled={busy} onClick={cont} data-testid="signup-next">{busy ? "Verificando…" : "Continuar"}</button>
-
-      <div className="pz-detect" data-testid="pay-box">
-        <button type="button" className="w-full flex items-center justify-between gap-2 text-left" onClick={() => setPayOpen((v) => !v)} aria-expanded={payOpen} data-testid="pay-toggle">
-          <span className="font-extrabold text-white text-sm">¿Aún no pagas? Envíanos tus datos</span><span aria-hidden="true" style={{ color: "var(--accent)" }}>{payOpen ? "▴" : "▾"}</span>
-        </button>
-        {payOpen && (
-          <div className="mt-3 space-y-3">
-            <p className="text-[12px]" style={{ color: "var(--cardink2)" }}>Haz tu pago, completa el monto y la fecha, y envía este mensaje corto con la captura. Te autorizamos y vuelves aquí a crear tu contraseña.</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className="bx-label" htmlFor="pay-amt">Monto pagado (USD)</label><input id="pay-amt" className="bx-input" inputMode="decimal" value={amount} onChange={(e) => { setSel(null); setAmount(e.target.value); }} placeholder="Ej.: 150" data-testid="pay-amount" /></div>
-              <div><label className="bx-label" htmlFor="pay-date">Fecha del pago</label><input id="pay-date" type="date" max={localDate()} className="bx-input" value={date} onChange={(e) => setDate(e.target.value)} data-testid="pay-date" /></div>
-            </div>
-            {amtOk && eff && <div className="text-[13px] text-white" data-testid="pay-detected">Detectamos: <b>{M_CH[eff.ch]} · {M_PLAN[eff.plan].label}</b></div>}
-            {amtOk && !eff && (
-              <div className="grid grid-cols-2 gap-3" data-testid="pay-manual">
-                <div><label className="bx-label" htmlFor="pay-ch">Canal</label><select id="pay-ch" className="bx-input" value="" onChange={(e) => e.target.value && setSel({ ch: e.target.value, plan: plansFor(e.target.value)[0].plan })}><option value="">Elige…</option><option value="GOLD">{M_CH.GOLD}</option><option value="SINT">{M_CH.SINT}</option></select></div>
-                <div><label className="bx-label">Plan</label><div className="text-[12px]" style={{ color: "var(--cardink2)" }}>Ese monto no coincide con un plan; elige tu canal.</div></div>
-              </div>
-            )}
-            {amtOk && sel && matches.length !== 1 && (
-              <div><label className="bx-label" htmlFor="pay-pl">Plan</label><select id="pay-pl" className="bx-input" value={sel.plan} onChange={(e) => setSel({ ch: sel.ch, plan: e.target.value })}>{plansFor(sel.ch).map((x) => <option key={x.plan} value={x.plan}>{M_PLAN[x.plan].label} · ${x.amount}</option>)}</select></div>
-            )}
-            {ready ? (
-              <>
-                <pre className="pz-msg" data-testid="pay-message">{msg}</pre>
-                <div className="flex flex-wrap gap-2">
-                  <a href={`https://t.me/${MEMBER_SUPPORT}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="bx-btn px-4 py-2 text-sm" data-testid="pay-send">Enviar por Telegram</a>
-                  <button type="button" className="bx-ghost" onClick={copy} data-testid="pay-copy">{copied ? "¡Copiado!" : "Copiar mensaje"}</button>
-                </div>
-                <p className="text-[12px]" style={{ color: "var(--cardink2)" }}>En el chat, adjunta la captura de tu pago.</p>
-              </>
-            ) : <p className="text-[12px]" style={{ color: "var(--cardink2)" }}>Completa tu nombre y usuario (arriba), el monto y la fecha para generar el mensaje.</p>}
-          </div>
-        )}
-      </div>
-      <p className="text-center text-[13px]" style={{ color: "var(--cardink2)" }}>¿Ya eres miembro? <button type="button" className="font-bold underline" style={{ color: "var(--accent)" }} onClick={goLogin}>Inicia sesión</button></p>
-    </div>
-  );
-}
-
-function AccessModal({ onClose, onSuccess }) {
-  const [tab, setTab] = useState("login");
-  useEffect(() => {
-    const k = (e) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", k);
-    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = prev; };
-  }, [onClose]);
-  return (
-    <div className="pz-ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} data-testid="access-modal">
-      <div className="pz-glass" role="dialog" aria-modal="true" aria-labelledby="pz-title">
-        <button type="button" className="pz-x" onClick={onClose} aria-label="Cerrar" data-testid="access-close">✕</button>
-        <div className="flex items-center gap-3">
-          <img src={LOGO} alt="" className="w-9 h-9 object-contain" />
-          <div>
-            <h2 id="pz-title" className="bx-display text-2xl leading-none text-white tracking-[0.04em]">MI ACCESO</h2>
-            <p className="text-[12px] mt-1" style={{ color: "var(--cardink2)" }}>Comunidad VIP · PRECISION ZONE FX</p>
-          </div>
-        </div>
-        <div className="pz-seg mt-5" role="tablist" aria-label="Tipo de acceso">
-          {[["login", "Ya soy miembro"], ["signup", "Nuevo miembro"]].map(([k, l]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)} data-testid={`access-tab-${k}`}>{l}</button>
-          ))}
-        </div>
-        <div className="mt-5">
-          {tab === "login" ? <MemberLoginForm onSuccess={onSuccess} goSignup={() => setTab("signup")} /> : <NewMemberFlow goLogin={() => setTab("login")} onSuccess={onSuccess} />}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const PT_BLOCKS = [
-  { ico: "🛡", t: "Riesgo Máximo por Operación", items: [
-    <><b>Límite sugerido:</b> Arriesga únicamente entre el <b>0.5% y el 1%</b> de tu capital total.</>,
-    <><i>Ejemplo:</i> En una cuenta de <b>$5,000 USD</b> → Tu riesgo es de <b>$25 a $50 USD</b> por trade.</>,
-    <><b>Monto Fijo:</b> También puedes operar con un monto fijo con el que te sientas cómodo perdiendo en cada entrada.</>,
-    <><i>Ejemplo personal:</i> Yo arriesgo <b>$300 USD</b> por operación. Si entro en racha perdedora, reduzco a <b>$150 USD</b> hasta volver a Break-Even (Punto de Equilibrio) y luego retomo mis <b>$300 USD</b> habituales.</>,
-  ] },
-  { ico: "🚨", t: "Límites Diarios Operativos", items: [
-    <><b>Máximo diario:</b> 3 operaciones por día.</>,
-    <><b>Tras 1 Pérdida:</b> Reduce el riesgo al <b>0.5% – 0.7%</b> en las operaciones restantes.</>,
-    <><b>Tras 2 Pérdidas:</b> <b>FIN DE LA SESIÓN.</b> Cierra la plataforma por hoy.</>,
-    <><b>Tras 1 Ganancia:</b> Ratio <b>1:2 R</b> → <b>FIN DE LA SESIÓN.</b> Aseguras tu día. Ratio <b>1:1 R</b> → Tienes permitido tomar hasta <b>2 operaciones más</b>.</>,
-  ] },
-  { ico: "🕒", t: "Sesiones de Trading", items: [<><b>Londres:</b> Apertura <b>3:00 AM</b></>, <><b>Nueva York:</b> Apertura <b>8:00 AM</b></>] },
-  { ico: "⚙️", t: "Reglas de Gestión para Señales VIP", items: [
-    <><b>División de Posiciones:</b> Puedes abrir <b>2 posiciones</b> dividiendo el riesgo a la mitad en cada una (ejemplo: si usas 1% total, ejecutas dos posiciones de <b>0.5% / $150 USD</b> cada una).</>,
-    <><b>Indicación de Break-Even (BE):</b> Cuando indique mover a BE, cierras <b>1 posición en ganancias</b> y dejas correr la segunda libre de riesgo. Nunca sobrearriesgues.</>,
-    <><b>Gestión Progresiva de Toma de Ganancias (TP):</b> Ratio <b>1:1 o BE:</b> Asegura parciales según las instrucciones en el canal. Ratio <b>1:2 R:</b> Asegura un porcentaje mayor y mantén la posición restante en BE. Ratio <b>1:3 R:</b> <b>CIERRE TOTAL.</b> Operación finalizada con éxito. 🎯💸</>,
-  ] },
-];
-
-function PlanTrading() {
-  return (
-    <div className="space-y-8" data-testid="plan-trading">
-      <div>
-        <h2 className="bx-h2">📊 Plan de Trading y Gestión de Riesgo</h2>
-        <p className="mt-2 text-sm bx-muted max-w-xl">Canal de Oro / CFDs · el plan que seguimos en cada sesión.</p>
-      </div>
-      <div className="grid md:grid-cols-2 gap-4">
-        {PT_BLOCKS.map((b) => (
-          <div key={b.t} className="bx-card p-5" data-testid="plan-block">
-            <h3 className="text-lg font-black text-white"><span aria-hidden="true">{b.ico} </span>{b.t}</h3>
-            <ul className="mt-3 space-y-2.5">{b.items.map((it, i) => <li key={i} className="flex gap-2.5 text-sm bx-ink2 leading-relaxed"><span style={{ color: "var(--accent)" }} aria-hidden="true">•</span><span>{it}</span></li>)}</ul>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function MemberPage({ setPage }) {
-  const [phase, setPhase] = useState("boot"); // boot | login | expired | ok
-  const [rec, setRec] = useState(null);
-  const [who, setWho] = useState(null); // { p, ident }
-  const [sec, setSec] = useState("home");
-  const supportUrl = `https://t.me/${MEMBER_SUPPORT}`;
-  const boot = async () => {
-    const sess = readSess();
-    if (!sess) { setPhase("login"); return; }
-    setPhase("boot");
-    try {
-      const { p, rec: r } = await memberLookup(sess.u);
-      const exp = r && (r.pw || (credRead()[derId(p)] || {}).pw);
-      if (!r || !exp || exp !== sess.k) { clearSess(); setPhase("login"); return; }
-      setRec(r); setWho({ p, ident: sess.u });
-      if (memberLeft(r) <= 0) { setPhase("expired"); return; }
-      setSec("home"); setPhase("ok");
-    } catch (e) { setPhase("login"); }
-  };
-  useEffect(() => { boot(); /* eslint-disable-next-line */ }, []);
-  const logout = () => { clearSess(); setRec(null); setWho(null); setPage("home"); window.scrollTo(0, 0); };
-
-  if (phase === "boot") return <div className="max-w-md mx-auto py-16 text-center bx-muted" data-testid="member-loading" role="status">Verificando tu acceso…</div>;
-  if (phase === "login") return <AccessModal onClose={() => { setPage("home"); window.scrollTo(0, 0); }} onSuccess={boot} />;
-  if (phase === "expired") {
-    return (
-      <div className="max-w-md mx-auto py-10" data-testid="member-expired">
-        <div className="bx-card p-6" role="alert" style={{ borderColor: "rgba(149,152,161,.5)" }}>
-          <div className="text-lg font-black text-white">Tu acceso VIP venció</div>
-          <p className="mt-1 text-sm bx-ink2 leading-relaxed">Tu plan terminó el {fmtDate(memberEnd(rec))}. Escribe a soporte para renovarlo.</p>
-          <div className="mt-4 flex flex-wrap gap-2"><a href={supportUrl} target="_blank" rel="noopener noreferrer" className="bx-btn px-4 py-2 text-sm" data-testid="member-support">Contactar soporte en Telegram</a><button type="button" className="bx-ghost" onClick={logout} data-testid="member-logout">Salir</button></div>
-        </div>
-      </div>
-    );
-  }
-
-  const left = memberLeft(rec), total = rec.days, used = Math.min(100, Math.max(0, ((total - left) / total) * 100));
-  const st = memberStatus(rec);
-  const chans = rec.ch === "AMBOS" ? ["SINT", "GOLD"] : [rec.ch];
-  const hasSyn = chans.includes("SINT");
-  const hasGold = chans.includes("GOLD");
-  const mark = `${rec.n} · ${who.ident}`;
-  const storeKey = `pzfx_synlog_v2:${who.p.norm}`;
-  const SECS = [["home", "Inicio"], ["course", "Curso"], ...(hasSyn ? [["log", "Bitácora"]] : []),];
-  return (
-    <div className="max-w-5xl mx-auto" data-testid="member-portal">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Secciones de Mi Acceso">
-          {SECS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={sec === k} data-testid={`msec-${k}`} onClick={() => { setSec(k); window.scrollTo(0, 0); }} className={`bx-pill ${sec === k ? "on" : ""}`}>{l}</button>)}
-        </div>
-        <button type="button" className="bx-ghost" onClick={logout} data-testid="member-logout">Salir</button>
-      </div>
-
-      {sec === "home" && (
-        <div className="mt-5 space-y-5" data-testid="member-home">
-          <section className="bx-card p-6 md:p-8">
-            <div className="text-xs font-bold tracking-[0.2em] bx-accent">BIENVENIDO</div>
-            <h1 className="bx-display text-4xl md:text-5xl text-white mt-2" data-testid="member-welcome">Hola, {rec.n}</h1>
-            <p className="mt-2 text-[15px] bx-ink2">Tu plan activo: <b className="text-white">{M_PLAN[rec.plan].label}</b> · {rec.ch === "AMBOS" ? "ambos canales VIP" : M_CH[rec.ch]}</p>
-            <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
-              <div><div className="bx-num font-black text-white" style={{ fontSize: "3.2rem", lineHeight: 1 }} data-testid="member-days">{left}</div><div className="text-sm bx-muted">día{left === 1 ? "" : "s"} restante{left === 1 ? "" : "s"}</div></div>
-              <div className="text-sm bx-muted">Último día de acceso: <b className="text-white">{fmtDate(memberEnd(rec))}</b><div className="mt-1"><MemberBadge s={st} /></div></div>
-            </div>
-            <div className="mt-4 h-2 rounded-full overflow-hidden" style={{ background: "rgba(var(--fg),.1)" }}><div className="h-full rounded-full" style={{ width: used + "%", background: st === "Por vencer" ? "var(--amb2)" : "linear-gradient(90deg,#2196F3,#2196F3)" }} /></div>
-            {st === "Por vencer" && <p className="mt-3 text-sm" style={{ color: "var(--amb2)" }}>Tu acceso vence pronto. Escribe a soporte para renovar y no perder tus días.</p>}
-          </section>
-          <section className="bx-card p-6">
-            <h2 className="text-lg font-black text-white">Tu canal VIP</h2>
-            <div className="mt-3 flex flex-wrap gap-3">
-              {chans.map((c) => <a key={c} href={VIP_CHANNEL_LINKS[c] || `https://t.me/${MEMBER_SUPPORT}`} target="_blank" rel="noopener noreferrer" className="bx-btn px-5 py-3 text-sm" data-testid={`channel-${c}`}>{VIP_CHANNEL_LINKS[c] ? `Entrar a ${M_CH[c]}` : `Pedir acceso a ${M_CH[c]}`}</a>)}
-            </div>
-            <p className="mt-3 text-xs bx-muted">¿Algún problema con tu acceso? <a className="underline font-bold" style={{ color: "var(--accent)" }} href={`https://t.me/${MEMBER_SUPPORT}`} target="_blank" rel="noopener noreferrer">Escribe a soporte</a>.</p>
-          </section>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[["course", "🎬", "Curso", "Módulos y clases en video", true], ["log", "📓", "Bitácora", "Gestión de riesgo y métricas de Sintéticos", hasSyn]].filter((x) => x[4]).map(([k, i, t, d]) => (
-              <button key={k} type="button" className="bx-card p-4 text-left" onClick={() => { setSec(k); window.scrollTo(0, 0); }}><div className="text-2xl" aria-hidden="true">{i}</div><div className="mt-1 font-black text-white">{t}</div><div className="text-xs bx-muted">{d}</div></button>
-            ))}
-          </div>
-        </div>
-      )}
-      {sec === "course" && <div className="mt-5"><CourseView mark={mark} /></div>}
-      {sec === "log" && hasSyn && <div className="mt-5"><Logbook storeKey={storeKey} /></div>}
-    </div>
-  );
-}
-
 /* ============================================================
    LANDING DE ENTRADA ("/"): una pantalla corta con todos los enlaces.
    Edita aquí los enlaces. Si "url" queda vacío, el botón se muestra como "Próximamente".
    ============================================================ */
 const LINKS_CFG = {
-  pill: "MERCADOS EN VIVO · XAUUSD & SINTÉTICOS",
-  bio: "Trading institucional en Oro (XAUUSD), Índices y Sintéticos. Señales verificadas, psicología y gestión de riesgo real.",
+  pill: "MERCADOS EN VIVO · XAUUSD & NAS100",
+  bio: "Trading institucional en Oro (XAUUSD) e Índices. Señales verificadas, psicología y gestión de riesgo real.",
   socials: [
     { id: "instagram", label: "Instagram @precisionzone.fx", url: "https://instagram.com/precisionzone.fx" },
     { id: "tiktok", label: "TikTok @precisionzonefx", url: "https://www.tiktok.com/@precisionzonefx" },
@@ -5835,8 +4436,8 @@ const LINKS_CFG = {
   // Panel "Brokers y recursos"
   resources: [
     { group: "Brokers", items: [
-      { name: "Weltrade", tag: "Sintéticos y Forex", url: "https://es.gowt.net/ib62502" },
-      { name: "Deriv", tag: "Sintéticos", url: "https://t.deriv.link/?t=BTTB98WZMRTQ" },
+      { name: "Weltrade", tag: "Forex", url: "https://es.gowt.net/ib62502" },
+      { name: "Deriv", tag: "Broker", url: "https://t.deriv.link/?t=BTTB98WZMRTQ" },
       { name: "Vantage", tag: "CFDs y Oro", url: "https://vigco.co/la-com-inv/r9mYycMr" },
       { name: "AXI", tag: "CFDs y copytrading", url: "https://records.axiaffiliates.com/visit/?bta=39248&brand=axitrader" },
     ] },
@@ -6151,11 +4752,11 @@ function LinksPage({ setPage }) {
   );
 }
 
-const PAGE_PATHS = { links: "/", home: "/home", member: "/mi-acceso", track: "/monthlytrackrecord", signals: "/senalesvip", vip: "/vip-gratis", tools: "/herramientasgratis", admin: "/elpatron", terms: "/terms", privacy: "/privacy" }; // el panel de administración vive en /elpatron
+const PAGE_PATHS = { links: "/", home: "/home", track: "/monthlytrackrecord", signals: "/senalesvip", vip: "/vip-gratis", tools: "/herramientasgratis", admin: "/elpatron", terms: "/terms", privacy: "/privacy" }; // el panel de administración vive en /elpatron
 /* ----------------------------- Páginas legales (/terms · /privacy) ----------------------------- */
 const LEGAL_DATE = "1 de diciembre de 2026";
 const LEGAL_TERMS = [
-  ["1. Quiénes somos y qué aceptas", ["PRECISION ZONE FX (“nosotros”) es un proyecto de educación sobre trading que ofrece contenido formativo, herramientas de cálculo, un registro público de resultados y un canal de comunicación para miembros. Al usar este sitio aceptas estos Términos de Servicio. Si no estás de acuerdo, no uses el sitio."]],
+  ["1. Quiénes somos y qué aceptas", ["PRECISION ZONE FX (“nosotros”) es un proyecto de educación sobre trading que ofrece contenido formativo, herramientas de cálculo, un registro público de resultados y un canal de comunicación. Al usar este sitio aceptas estos Términos de Servicio. Si no estás de acuerdo, no uses el sitio."]],
   ["2. Contenido educativo, no asesoría financiera", [
     "Todo lo que publicamos (señales, análisis, cursos, guías, calculadoras, ejemplos y comentarios) es únicamente educativo e informativo. No es asesoría financiera, de inversión, legal ni fiscal, ni una recomendación personalizada de comprar o vender ningún instrumento.",
     "No somos un asesor de inversiones ni un corredor (broker) y no gestionamos fondos de terceros. Tú decides, bajo tu propia responsabilidad, si operas, cuándo y con qué tamaño."]],
@@ -6182,18 +4783,17 @@ const LEGAL_PRIVACY = [
   ["1. Resumen", ["Recopilamos lo mínimo necesario para que el sitio funcione. No vendemos tus datos. No usamos el sitio para publicidad personalizada. Esta política explica qué datos se tratan, para qué y qué control tienes."]],
   ["2. Qué datos tratamos", [
     "Navegación y calculadoras: las calculadoras de tamaño de posición y de riesgo/beneficio se ejecutan en tu navegador; los números que escribes no se envían a nuestros servidores.",
-    "Membresía (Mi Acceso): para activar y verificar un acceso VIP tratamos tu nombre, tu usuario de Telegram o teléfono y el plan y las fechas de tu acceso. Tu contraseña no se guarda en texto claro: se transforma con un algoritmo de derivación de claves (PBKDF2) y el identificador público se guarda como una huella (hash), no en claro.",
     "Comunicación: si nos escribes por Telegram u otra red social, ese servicio trata tus datos según sus propias políticas y nosotros vemos lo que decidas compartir.",
     "Pagos: se coordinan por Telegram o por el método que te indiquemos. No guardamos números de tarjeta ni datos bancarios en este sitio."]],
   ["3. Datos guardados en tu dispositivo", [
-    "Para recordar tu sesión y tus preferencias usamos el almacenamiento del navegador (localStorage y sessionStorage) y, en algunas herramientas, IndexedDB. Por ejemplo: tu sesión de Mi Acceso (si eliges que te recuerde), el avance de listas y los datos de herramientas de seguimiento personales.",
-    "Estos datos viven solo en tu dispositivo. Puedes borrarlos en cualquier momento desde los ajustes de tu navegador o cerrando sesión. No usamos cookies publicitarias."]],
+    "Para recordar tus preferencias usamos el almacenamiento del navegador (localStorage y sessionStorage) y, en algunas herramientas, IndexedDB. Por ejemplo, tus preferencias de navegación.",
+    "Estos datos viven solo en tu dispositivo. Puedes borrarlos en cualquier momento desde los ajustes de tu navegador. No usamos cookies publicitarias."]],
   ["4. Para qué los usamos", ["Para dar acceso a los contenidos de pago, verificar y renovar membresías, mostrar el sitio y sus estadísticas, atender tus consultas, mantener la seguridad y cumplir obligaciones legales. No tomamos decisiones automatizadas que te afecten legalmente."]],
   ["5. Con quién se comparten", [
     "El sitio funciona con proveedores de infraestructura: alojamiento (Vercel), almacenamiento de los datos del sitio (GitHub) y contenido incrustado, como videos de Google Drive, fuentes tipográficas o el calendario económico. Esos proveedores pueden recibir datos técnicos como tu dirección IP y tipo de navegador al cargar el contenido.",
     "No vendemos ni alquilamos tus datos personales. Solo los divulgaremos si la ley o una autoridad competente lo exige."]],
   ["6. Conservación", ["Conservamos los datos de membresía mientras tu acceso esté activo y durante el tiempo razonable posterior para gestionar renovaciones, cobros o disputas. Los datos guardados en tu navegador permanecen hasta que los borres."]],
-  ["7. Seguridad", ["Aplicamos medidas razonables para proteger la información (contraseñas derivadas, identificadores con huella, cifrado de los datos sensibles del panel y conexiones HTTPS). Ningún sistema es 100 % seguro y no podemos garantizarlo; protege tu contraseña y no la compartas."]],
+  ["7. Seguridad", ["Aplicamos medidas razonables para proteger la información (cifrado de los datos sensibles del panel y conexiones HTTPS). Ningún sistema es 100 % seguro y no podemos garantizarlo; protege tu contraseña y no la compartas."]],
   ["8. Tus derechos", ["Según donde vivas, puedes pedir acceso, corrección o eliminación de tus datos, o retirar tu consentimiento. Escríbenos por Telegram a @pzfx_adm y los atenderemos en un plazo razonable. Eliminar tus datos de membresía implicará cerrar tu acceso."]],
   ["9. Menores de edad", ["El sitio está dirigido a personas mayores de 18 años. No recopilamos de forma consciente datos de menores. Si crees que un menor nos ha dado datos, avísanos para eliminarlos."]],
   ["10. Cambios y contacto", ["Podemos actualizar esta política; la versión vigente es la publicada aquí, con su fecha. Para cualquier duda: Telegram @pzfx_adm."]],
@@ -6201,7 +4801,7 @@ const LEGAL_PRIVACY = [
 function LegalPage({ kind, setPage }) {
   const isT = kind === "terms";
   const sections = isT ? LEGAL_TERMS : LEGAL_PRIVACY;
-  useEffect(() => { document.title = `${isT ? "Terms of Service" : "Privacy Policy"} · PRECISION ZONE FX`; return () => { document.title = "PRECISION ZONE FX · Track Record"; }; }, [isT]);
+  useEffect(() => { document.title = "PRECISION ZONE | PZFX"; return () => { document.title = "PRECISION ZONE | PZFX"; }; }, [isT]);
   return (
     <article className="max-w-3xl mx-auto bx-card p-5 md:p-7 space-y-4" data-testid={`legal-${kind}`}>
       <div>
@@ -6242,7 +4842,7 @@ const pageFromPath = () => {
 // Aparición suave de las secciones y cajas al desplazarse (todas las páginas públicas)
 function useScrollReveal(page, ready) {
   useLayoutEffect(() => {
-    if (!ready || page === "admin" || page === "links" || page === "member") return undefined;
+    if (!ready || page === "admin" || page === "links") return undefined;
     let reduce = false;
     try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     const main = document.querySelector("main");
@@ -6312,8 +4912,6 @@ export default function App() {
   const [tab, setTab] = useState("CFD"); // CFD | SINTETICO
   const [signalKind, setSignalKind] = useState("CFD"); // CFD | SINTETICO: lo eliges en el menú de "Señales"
   const [sigMenu, setSigMenu] = useState(false);
-  const [accessOpen, setAccessOpen] = useState(false);
-  const openAccess = () => { if (readSess()) { setPage("member"); window.scrollTo(0, 0); } else if (page !== "member") setAccessOpen(true); };
   const [showSubs, setShowSubs] = useState(false); // los subfiltros solo aparecen al pulsar CFDS o SINTÉTICOS
   const [cfdSub, setCfdSub] = useState("Todos");
   const [broker, setBroker] = useState("ALL"); // ALL | WELTRADE | DERIV
@@ -6331,7 +4929,7 @@ export default function App() {
   const [signalText, setSignalText] = useState("");
 
   useEffect(() => {
-    document.title = "PRECISION ZONE FX · Track Record";
+    document.title = "PRECISION ZONE | PZFX";
     document.body.style.margin = "0";
     let link = document.querySelector("link[rel='icon']");
     if (!link) {
@@ -6620,12 +5218,13 @@ export default function App() {
   const todayStr = localDate();
   const adminSingle = adminRange.from === adminRange.to;
   const adminLabel = adminSingle ? fmtDate(adminRange.from) : `${fmtDate(adminRange.from)} – ${fmtDate(adminRange.to)}`;
-  const adminList = trades
+  const cfdTrades = useMemo(() => trades.filter((t) => t.category === "CFD"), [trades]); // el panel admin solo trabaja con CFDs
+  const adminList = cfdTrades
     .filter((t) => tdate(t) >= adminRange.from && tdate(t) <= adminRange.to)
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  const pendingList = trades.filter((t) => t.status === "Pendiente").sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const pendingList = cfdTrades.filter((t) => t.status === "Pendiente").sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   // Entradas activas: ya entraron al mercado y todavía no tocan TP, SL ni BE (sin importar la fecha)
-  const activeList = trades.filter((t) => t.status === "Abierta" && !t.discarded).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const activeList = cfdTrades.filter((t) => t.status === "Abierta" && !t.discarded).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   const aStats = (() => {
     const live = adminList.filter((t) => !t.discarded);
     const net = {};
@@ -6806,17 +5405,16 @@ export default function App() {
     <div className={`bx-root ${page === "home" ? "bx-home" : ""}`} data-theme={theme}>
       <style>{CSS}</style>
       <div className="bx-sitebg" aria-hidden="true" />
-      {accessOpen && page !== "member" && <AccessModal onClose={() => setAccessOpen(false)} onSuccess={() => { setAccessOpen(false); setPage("member"); window.scrollTo(0, 0); }} />}
 
       {/* ------------------------- HEADER ------------------------- */}
       <header className="bx-header relative z-30">
         <div className="bx-hbar max-w-4xl mx-auto px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          <a href="/" onClick={(e) => { e.preventDefault(); setPage("links"); window.scrollTo(0, 0); }} className="flex items-center gap-2 order-1" data-testid="brand-link" aria-label="Ir al inicio" style={{ textDecoration: "none" }}>
+          <div className="flex items-center gap-2 order-1" data-testid="brand">
             <img src={LOGO} alt="PRECISION ZONE" width="30" height="30" className="object-contain" style={{ width: 30, height: 30 }} />
             <div>
               <div className="bx-display bx-brand text-base md:text-lg tracking-[0.06em] leading-none whitespace-nowrap" style={{ color: "var(--ink)" }}>PRECISION <span style={{ color: ACCENT }}>ZONE</span></div>
             </div>
-          </a>
+          </div>
 
           <div className="order-2 ml-auto flex items-center gap-2">
             <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="bx-gold bx-gold-sm" style={{ textDecoration: "none" }} data-testid="telegram-gratis">Telegram gratis</a>
@@ -6830,7 +5428,7 @@ export default function App() {
         )}
       </header>
 
-      {page !== "member" && page !== "admin" && <Ticker />}
+      {page !== "admin" && <Ticker />}
 
       {cloudState === "error" && (
         <div className="text-center text-xs py-2 px-4 bg-[#9598A1]/20 text-[#9598A1]">
@@ -6839,7 +5437,6 @@ export default function App() {
       )}
 
       <main className={`max-w-5xl mx-auto px-4 py-6 space-y-6`}>
-        {page === "member" && <MemberPage setPage={setPage} />}
         {page === "vip" && <VipPage />}
         {page === "signals" && (
           <div className="space-y-16" data-testid="signals-page">
@@ -7039,9 +5636,9 @@ export default function App() {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2" data-testid="admin-tabs">
-                {[["dash", "🏠 Dashboard"], ["cfd", "📈 CFDs"], ["synth", "🎲 Sintéticos"], ["recap", "📄 Resúmenes"], ["copy", "🖼 Copy"], ["members", "👥 Miembros"]].map(([k, l]) => (
+                {[["dash", "🏠 Dashboard"], ["cfd", "📈 CFDs"], ["recap", "📄 Resúmenes"], ["copy", "🖼 Copy"]].map(([k, l]) => (
                   <button key={k} type="button" data-testid={`atab-${k}`} onClick={() => setAdminTab(k)} className={`bx-pill ${adminTab === k ? "on" : ""}`}>
-                    {l}{k === "cfd" && pendingList.some((t) => t.category === "CFD") ? ` · ${pendingList.filter((t) => t.category === "CFD").length}🕓` : ""}{k === "synth" && pendingList.some((t) => t.category !== "CFD") ? ` · ${pendingList.filter((t) => t.category !== "CFD").length}🕓` : ""}
+                    {l}{k === "cfd" && pendingList.some((t) => t.category === "CFD") ? ` · ${pendingList.filter((t) => t.category === "CFD").length}🕓` : ""}
                   </button>
                 ))}
               </div>
@@ -7051,7 +5648,7 @@ export default function App() {
               <div className="space-y-6" data-testid="admin-page-dash">
                 <section className="bx-card p-5">
                   <h2 className="text-xl md:text-2xl font-black text-white">Bienvenido al Dashboard de administración</h2>
-                  <p className="mt-1 text-sm bx-muted">Aquí ves lo importante del día: las noticias USD de impacto alto, las entradas pendientes y las que siguen activas. Carga señales y revisa tus entradas en las páginas de CFDs y Sintéticos.</p>
+                  <p className="mt-1 text-sm bx-muted">Aquí ves lo importante del día: las noticias USD de impacto alto, las entradas pendientes y las que siguen activas. Carga señales y revisa tus entradas en la página de CFDs.</p>
                 </section>
                 <div className="grid lg:grid-cols-[1.3fr_1fr] gap-6 items-start">
                   <NewsCalendar />
@@ -7060,7 +5657,7 @@ export default function App() {
                     {renderActive(activeList, true)}
                   </div>
                 </div>
-                <ExitMetrics trades={trades} />
+                <ExitMetrics trades={cfdTrades} />
                 <section className="bx-card p-4 flex flex-wrap items-center gap-3">
                   <div className="text-xs uppercase tracking-[0.18em] bx-muted mr-auto">Herramientas de administración</div>
                   <button onClick={exportJson} className="bx-ghost">⬇ Exportar respaldo (JSON)</button>
@@ -7076,10 +5673,8 @@ export default function App() {
               </div>
             )}
             {adminTab === "cfd" && renderCatPage("cfd")}
-            {adminTab === "synth" && renderCatPage("synth")}
-            {adminTab === "recap" && <RecapPanel trades={trades} defaultScope="ALL" />}
+            {adminTab === "recap" && <RecapPanel trades={cfdTrades} defaultScope="ALL" />}
             {adminTab === "copy" && <CopyPanel />}
-            {adminTab === "members" && <MembersAdmin />}
           </div>
         )}
 
@@ -7096,7 +5691,7 @@ export default function App() {
 
       {/* ------------------------- MODALES ------------------------- */}
       {sigTrade && <SignalModal t={sigTrade} onClose={() => setSigTrade(null)} />}
-      {showReport && isAdmin && <ReportModal trades={trades} defaultScope={tab === "CFD" ? "CFD" : broker === "ALL" ? "ALL" : broker === "WELTRADE" ? "WELTRADE" : "DERIV"} onClose={() => setShowReport(false)} />}
+      {showReport && isAdmin && <ReportModal trades={cfdTrades} defaultScope="ALL" onClose={() => setShowReport(false)} />}
       {showLogin && <LoginModal onClose={() => setShowLogin(false)} onOk={login} />}
       {editing && <TradeForm initial={editing} onCancel={() => setEditing(null)} onSave={saveTrade} />}
       {detailTrade && isAdmin && <DetailModal t={detailTrade} onClose={() => setDetail(null)} isAdmin={isAdmin} onUpdate={updateTrade} />}
