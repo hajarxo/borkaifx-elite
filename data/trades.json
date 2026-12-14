@@ -8575,7 +8575,7 @@
         "exit": 3655,
         "pips": 50,
         "tpIdx": null,
-        "reached": 0
+        "reached": 1
       },
       "e2": {
         "status": "Pendiente",
