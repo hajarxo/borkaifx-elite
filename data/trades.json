@@ -8572,9 +8572,9 @@
     "legs": {
       "e1": {
         "status": "TP",
-        "exit": 3665,
-        "pips": 100,
-        "tpIdx": 1,
+        "exit": 3670,
+        "pips": 150,
+        "tpIdx": 2,
         "reached": null
       },
       "e2": {
@@ -8592,8 +8592,8 @@
       "VIP Signal"
     ],
     "status": "TP",
-    "pips": 100,
-    "r": 0.67
+    "pips": 150,
+    "r": 1
   },
   {
     "id": "l47dajt8mxnhzpr8",
