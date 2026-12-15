@@ -3909,6 +3909,130 @@ const rangeText = (mode, ref) => {
   if (mode === "week") { const s = weekStartNum(dayNum(ref)); return `${fmtDate(numToDate(s))} – ${fmtDate(numToDate(s + 6))}`; }
   return monthLabel(String(ref).slice(0, 7));
 };
+/* ----------------------------- Efectividad de señales (dashboard) -----------------------------
+   Mide la señal tal como se gestiona en el canal, no el resultado de cada alumno:
+   enviadas → activadas → TP1/TP2/TP3 alcanzados → cierre final (TP / BE / SL / manual).
+   Una señal cuenta una vez aunque tenga E1 y E2; llegar a TP2 cuenta también TP1. */
+function EffectivenessPanel({ trades, onNew }) {
+  const [mode, setMode] = useState("month"); // day | week | month | all
+  const [chan, setChan] = useState("all"); // all | gold | nasfx
+  const today = localDate();
+  const isGold = (t) => t.sub === "Oro/Metales" || /XAU|XAG|GOLD|SILVER/.test((t.asset || "").toUpperCase());
+  const inChan = (t, c) => c === "all" || (c === "gold" ? isGold(t) : !isGold(t));
+  const stats = (list) => {
+    const sent = list.length;
+    const discarded = list.filter((t) => t.discarded || t.status === "Descartada").length;
+    const pending = list.filter((t) => !t.discarded && t.status === "Pendiente").length;
+    const active = list.filter((t) => !t.discarded && t.status === "Abierta").length;
+    const scored = list.filter((t) => !t.discarded && t.status !== "Pendiente");
+    const activated = scored.length;
+    const closedList = list.filter((t) => ["TP", "SL", "BE"].includes(t.status) && !t.discarded);
+    const kinds = { TP: 0, OPEN: 0, MANUAL: 0, BE: 0, SL: 0 };
+    closedList.forEach((t) => { const o = outcomeOf(t); if (o && kinds[o] !== undefined) kinds[o]++; });
+    const maxLv = Math.max(3, ...scored.map((t) => (t.tps || []).length));
+    const reach = Array.from({ length: maxLv }, (_, i) => scored.filter((t) => hitMax(t) >= i).length);
+    const slDirect = closedList.filter((t) => outcomeOf(t) === "SL" && hitMax(t) < 0).length;
+    const positive = closedList.filter((t) => (Number(t.pips) || 0) > 0).length;
+    return { sent, discarded, pending, active, activated, closed: closedList.length, kinds, reach, slDirect, positive };
+  };
+  const base = useMemo(
+    () => trades.filter((t) => mode === "all" || inRange(t.date, mode, today)),
+    [trades, mode, today]
+  );
+  const m = useMemo(() => stats(base.filter((t) => inChan(t, chan))), [base, chan]);
+  const byChan = useMemo(() => ({ gold: stats(base.filter((t) => inChan(t, "gold"))), nasfx: stats(base.filter((t) => inChan(t, "nasfx"))) }), [base]);
+  const pct = (n, d) => (d ? `${Math.round((n / d) * 100)}%` : "—");
+  const periodLabel = mode === "day" ? "Hoy" : mode === "week" ? "Esta semana" : mode === "month" ? monthLabel(today.slice(0, 7)) : "Todo el histórico";
+  const outcomes = [
+    ["Cerró en TP", m.kinds.TP + m.kinds.OPEN, "var(--pos)"],
+    ["Cerró en BE", m.kinds.BE, "#64B5F6"],
+    ["Cerró en SL", m.kinds.SL, "var(--neg)"],
+    ["Cierre manual", m.kinds.MANUAL, "#9aa0aa"],
+  ];
+  return (
+    <section className="bx-card p-5 md:p-6" data-testid="effectiveness-panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-xs uppercase tracking-[0.18em] bx-accent font-bold">Efectividad de las señales</div>
+          <h2 className="mt-1 text-xl md:text-2xl font-black text-white">{periodLabel}</h2>
+          <p className="mt-1 text-sm bx-muted max-w-2xl">Control de señales enviadas y de hasta dónde llegaron siguiendo la gestión del canal. No mide el resultado individual de cada alumno.</p>
+        </div>
+        <button type="button" onClick={onNew} className="bx-btn" data-testid="dash-new-signal">+ Nueva señal</button>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {[["day", "Hoy"], ["week", "Semana"], ["month", "Mes"], ["all", "Todo"]].map(([k, l]) => (
+          <button key={k} type="button" className={`bx-pill ${mode === k ? "on" : ""}`} onClick={() => setMode(k)} aria-pressed={mode === k}>{l}</button>
+        ))}
+        <span className="mx-1 hidden sm:inline text-white/20">|</span>
+        {[["all", "Ambos canales"], ["gold", "Oro"], ["nasfx", "NAS100 y divisas"]].map(([k, l]) => (
+          <button key={k} type="button" className={`bx-pill ${chan === k ? "on" : ""}`} onClick={() => setChan(k)} aria-pressed={chan === k}>{l}</button>
+        ))}
+      </div>
+      <div className="mt-4 grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <Stat label="Señales enviadas" value={m.sent} sub={`${m.discarded} descartadas`} />
+        <Stat label="Activadas" value={m.activated} sub={`${m.pending} pendientes · ${m.active} activas`} />
+        <Stat label="Tocaron TP1" value={pct(m.reach[0] || 0, m.activated)} sub={`${m.reach[0] || 0} de ${m.activated} activadas`} tone="pos" />
+        <Stat label="Cerradas en positivo" value={pct(m.positive, m.closed)} sub={`${m.positive} de ${m.closed} cerradas`} tone="pos" />
+        <Stat label="SL directo sin TP1" value={m.slDirect} sub={m.closed ? `${pct(m.slDirect, m.closed)} de las cerradas` : "sin cerradas aún"} tone={m.slDirect ? "neg" : undefined} />
+      </div>
+      <div className="mt-5 grid lg:grid-cols-2 gap-6">
+        <div>
+          <div className="text-[11px] uppercase tracking-[0.18em] bx-muted font-bold mb-2">Hasta dónde llegaron · sobre activadas</div>
+          <div className="space-y-2">
+            {m.reach.map((n, i) => (
+              <div key={i} className="flex items-center gap-3 text-sm">
+                <span className="w-10 shrink-0 font-extrabold text-white">TP{i + 1}</span>
+                <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ background: "rgba(var(--fg),.07)" }}>
+                  <div className="h-full rounded-full" style={{ width: `${m.activated ? (n / m.activated) * 100 : 0}%`, background: "var(--accent)" }} />
+                </div>
+                <span className="w-24 shrink-0 text-right bx-muted"><b className="text-white">{n}</b> · {pct(n, m.activated)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] bx-muted">Llegar a TP2 cuenta también como TP1 alcanzado, igual que en tus actualizaciones del canal.</p>
+        </div>
+        <div>
+          <div className="text-[11px] uppercase tracking-[0.18em] bx-muted font-bold mb-2">Cómo cerraron · sobre cerradas</div>
+          <div className="grid grid-cols-2 gap-2">
+            {outcomes.map(([label, n, color]) => (
+              <div key={label} className="rounded-xl p-3" style={{ background: "rgba(var(--fg),.03)", border: "1px solid rgba(var(--fg),.09)" }}>
+                <div className="text-[11px] bx-muted">{label}</div>
+                <div className="mt-0.5 text-xl font-extrabold" style={{ color }}>{n} <span className="text-sm bx-muted font-semibold">· {pct(n, m.closed)}</span></div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] bx-muted">Una señal que tocó TP1 y luego volvió a BE cuenta en el embudo como TP1 alcanzado y aquí como cierre en BE.</p>
+        </div>
+      </div>
+      {chan === "all" && (
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full text-sm" style={{ minWidth: 560 }}>
+            <thead>
+              <tr className="text-[11px] uppercase tracking-wider bx-muted text-left">
+                {["Canal", "Enviadas", "Activadas", "TP1", "TP2", "TP3", "BE", "SL"].map((h) => <th key={h} className="px-2 py-2 font-semibold">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {[["Oro", byChan.gold], ["NAS100 y divisas", byChan.nasfx]].map(([label, s]) => (
+                <tr key={label} className="bx-bt">
+                  <td className="px-2 py-2 font-bold text-white">{label}</td>
+                  <td className="px-2 py-2">{s.sent}</td>
+                  <td className="px-2 py-2">{s.activated}</td>
+                  <td className="px-2 py-2">{s.reach[0] || 0} · {pct(s.reach[0] || 0, s.activated)}</td>
+                  <td className="px-2 py-2">{s.reach[1] || 0} · {pct(s.reach[1] || 0, s.activated)}</td>
+                  <td className="px-2 py-2">{s.reach[2] || 0} · {pct(s.reach[2] || 0, s.activated)}</td>
+                  <td className="px-2 py-2">{s.kinds.BE}</td>
+                  <td className="px-2 py-2">{s.kinds.SL}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ============================================================
    LANDING DE ENTRADA ("/"): una pantalla corta con todos los enlaces.
    Edita aquí los enlaces. Si "url" queda vacío, el botón se muestra como "Próximamente".
