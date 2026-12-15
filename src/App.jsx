@@ -545,7 +545,7 @@ function parseSignal(raw) {
   const sep = "[ \\t]*[:\\-]?[ \\t]*";
   const toNum = (s) => Number(String(s).replace(/,/g, ""));
   const r5 = (x) => Number(x.toFixed(5));
-  const out = { raw: text.trim(), asset: "", category: "CFD", broker: "", sub: "Forex", direction: "BUY", entry1: "", entry2: "", sl: "", tps: [], notes: "", warnings: [] };
+  const out = { raw: text.trim(), asset: "", category: "CFD", broker: "", sub: "Forex", direction: "BUY", orderType: "", entry1: "", entry2: "", sl: "", tps: [], notes: "", warnings: [] };
 
   // ---- Activo ----
   let m = /pair\s*[:\-]\s*([^\n]+)/i.exec(text);
@@ -575,7 +575,13 @@ function parseSignal(raw) {
       out.entry2 = toNum(rg[2]);
     } else {
       const g = new RegExp("\\bentry[ \\t]*(?:price)?" + sep + N, "i").exec(text);
-      if (g) out.entry1 = toNum(g[1]);
+      if (g) {
+        out.entry1 = toNum(g[1]);
+        // Formato de Jiusmar: "Entry: 3655 3653" (dos entradas separadas por espacio)
+        const rest = text.slice(g.index + g[0].length);
+        const g2 = new RegExp("^[ \\t]+" + N + "(?![ \\t]*(?:pips?|pts?|points?))", "i").exec(rest);
+        if (g2) out.entry2 = toNum(g2[1]);
+      }
     }
   }
   // Formato corto: "CRASH 900 SELL 16792" → el precio que sigue a la dirección es la entrada
@@ -594,6 +600,11 @@ function parseSignal(raw) {
   else if (/\b(buy|long)\b/i.test(text)) out.direction = "BUY";
   else dirUnknown = true;
 
+  // ---- Tipo de orden (LIMIT / STOP / NOW), sin confundir "Stop Loss" ----
+  const otm = /\b(?:buy|sell|long|short)[ \t]+(limit|stop|now)\b/i.exec(text)
+    || /side\s*[:\-]?[^\n]*\b(limit|stop|now)\b/i.exec(text);
+  if (otm) out.orderType = otm[1].toUpperCase();
+
   // ---- SL y TP (precio absoluto o distancia) ----
   const slm = new RegExp("(?:stop[ \\t]*loss|\\bSL)\\s*[:\\-]?\\s*" + N + UNIT, "i").exec(text);
   const slRaw = slm ? { v: toNum(slm[1]), unit: slm[2] || "" } : null;
@@ -607,7 +618,9 @@ function parseSignal(raw) {
     m = new RegExp("(?:take[ \\t]*profit|\\bTP)[ \\t]*[:\\-]?[ \\t]*" + N + UNIT, "i").exec(text);
     if (m) tpRaw.push({ v: toNum(m[1]), unit: m[2] || "" });
   }
-  const tpOpen = /\b(?:tp|take[ \t]*profit)[ \t]*\d?[ \t]*[:\-]?[ \t]*open\b/i.test(text);
+  const tpOpenM = /\b(?:tp|take[ \t]*profit)[ \t]*(\d)?[ \t]*[:\-]?[ \t]*open\b/i.exec(text);
+  // "TP: Open" sin número es el encabezado de la señal, no un nivel más si ya hay TP1/TP2/TP3
+  const tpOpen = !!tpOpenM && (!!tpOpenM[1] || !tpRaw.length);
 
   // Sin palabra BUY/SELL: se deduce por la posición del SL respecto a la entrada
   if (dirUnknown && out.entry1 !== "" && slRaw && !slRaw.unit && !(out.entry1 >= 100 && slRaw.v < out.entry1 * 0.1)) out.direction = slRaw.v > out.entry1 ? "SELL" : "BUY";
@@ -1063,6 +1076,7 @@ function emptyForm(category, sub, broker) {
     trader: cat === "CFD" ? "Sebas" : "",
     asset: "",
     direction: "BUY",
+    orderType: "",
     entry1: "",
     entry2: "",
     activation: "E1",
@@ -1132,6 +1146,7 @@ function TradeForm({ initial, onCancel, onSave }) {
       trader: f.category === "CFD" ? f.trader || "Sebas" : "",
       asset: f.asset.trim(),
       direction: f.direction,
+      orderType: f.orderType || "",
       entry1: e1,
       entry2: e2 === null ? "" : e2,
       activation: e2 === null ? "E1" : f.activation,
@@ -1212,6 +1227,14 @@ function TradeForm({ initial, onCancel, onSave }) {
             <select className="bx-input" value={f.direction} onChange={(e) => set("direction", e.target.value)}>
               <option>BUY</option>
               <option>SELL</option>
+            </select>
+          </Field>
+          <Field label="Tipo de orden">
+            <select className="bx-input" value={f.orderType || ""} onChange={(e) => set("orderType", e.target.value)} data-testid="sig-order-type">
+              <option value="">—</option>
+              <option>NOW</option>
+              <option>LIMIT</option>
+              <option>STOP</option>
             </select>
           </Field>
 
@@ -1833,49 +1856,75 @@ function buildReport(trades, mode, ref, scope) {
 
   if (mode === "daily") {
     const uu = (t) => unitWord(t).toUpperCase();
-    // Recorrido por entrada: cada entrada cuenta su historia (cerrada con profit,
-    // o los TP que tocó y cómo cerró: BE con % asegurado según el plan, o SL).
-    const PLAN = { gold: [60, 20, 10], other: [70, 30] };
+    // Recorrido por entrada, en el formato de Jiusmar:
+    //   XAUUSD BUY LIMIT 3655 3653
+    //   3655
+    //   cierre manual 10 pips 🔒
+    //   3653
+    //   HIT TP1 50 PIPS ✅ ...
+    // % asegurado según el plan: oro 70/10/10 (TP1 70%, TP2 80%, TP3 90%), NAS100/divisas 70/30.
+    const PLAN = { gold: [70, 10, 10], other: [70, 30] };
     const securedPct = (t, idx) => {
       const plan = (t.sub === "Oro/Metales" || /XAU|XAG|GOLD|SILVER/.test((t.asset || "").toUpperCase())) ? PLAN.gold : PLAN.other;
       return Math.min(100, plan.slice(0, idx + 1).reduce((a, x) => a + x, 0));
     };
-    const legJourney = (t, k) => {
+    const hitLines = (t, k, upto) => Array.from({ length: upto + 1 }, (_, x) => {
+      const lvl = (t.tps || [])[x];
+      const d = lvl === undefined || lvl === "OPEN" ? null : calcPips(t, "e1", lvl);
+      return `HIT TP${x + 1}${d !== null && d > 0 ? ` ${Math.round(d)} ${uu(t)}` : ""} ✅`;
+    });
+    const legJourney = (t, k, showEntry) => {
       const L = legOf(t, k);
       const e = k === "e1" ? t.entry1 : t.entry2;
-      const U = uu(t);
+      const U = uu(t).toLowerCase();
       const p = num(L.pips);
-      const ps = p === null ? "" : ` ${fmtP(p)} ${U}`;
-      if (L.status === "Pendiente") return [`${e} SIN ACTIVAR`];
+      const B = showEntry ? [String(e)] : [];
+      if (L.status === "Pendiente") { B.push("sin activar"); return B; }
       if (!L.status || L.status === "Abierta") {
         const r = num(L.reached);
-        const hits = r === null ? [] : Array.from({ length: r + 1 }, (_, x) => `HIT TP${x + 1} ✅`);
-        return hits.length ? [String(e), ...hits, "SIGUE ACTIVA"] : [`${e} SIGUE ACTIVA`];
+        if (r !== null) B.push(...hitLines(t, k, r));
+        B.push("sigue activa");
+        return B;
+      }
+      if (L.status === "MANUAL") {
+        B.push(`cierre manual ${p === null ? "" : `${fmtP(p).replace("+", "")} ${U} `}🔒`.replace("  ", " "));
+        return B;
       }
       if (isRun(L)) {
         const r = L.tpIdx ?? num(L.reached) ?? 0;
-        return [String(e), ...Array.from({ length: r + 1 }, (_, x) => `HIT TP${x + 1} ✅`), `DEJADA CORRER${ps} ✅`];
+        B.push(...hitLines(t, k, r));
+        B.push(`dejada correr${p === null ? "" : ` ${fmtP(p)} ${U}`} ✅`);
+        return B;
       }
-      if ((L.status === "TP" || L.status === "MANUAL") && p !== null && p > 0) return [`${e} CERRADO ${fmtP(p)} ${U} PROFITS ✅`];
-      if (L.status === "MANUAL") return [`${e} CERRADO${ps}`];
-      const r = num(L.reached);
+      if (L.status === "TP") {
+        const r = L.tpIdx ?? num(L.reached) ?? 0;
+        B.push(...hitLines(t, k, r));
+        return B;
+      }
       if (L.status === "BE") {
-        if (r === null) return [`${e} CERRÓ EN BE ➖`];
-        return [String(e), ...Array.from({ length: r + 1 }, (_, x) => `HIT TP${x + 1} ✅`), `CERRÓ EN BE · ${securedPct(t, r)}% ASEGURADO`];
+        const r = num(L.reached);
+        if (r === null) { B.push("Entrada cerró en BE ➖"); return B; }
+        B.push(...hitLines(t, k, r), "", `Entrada cerró en BE ${securedPct(t, r)}% asegurado en TP${r + 1}`);
+        return B;
       }
       if (L.status === "SL") {
-        if (r === null) return [`${e} SL HIT${ps} ❌`];
-        return [String(e), ...Array.from({ length: r + 1 }, (_, x) => `HIT TP${x + 1} ✅`), `CERRÓ EN SL${ps} ❌`];
+        const r = num(L.reached);
+        if (r !== null) B.push(...hitLines(t, k, r));
+        B.push(`SL HIT${p === null ? "" : ` ${fmtP(p)} ${U}`} ❌`);
+        return B;
       }
-      return [`${e} ${L.status}${ps}`];
+      B.push(`${L.status}${p === null ? "" : ` ${fmtP(p)} ${U}`}`);
+      return B;
     };
     const blocks = list.map((t) => {
-      const B = [`${t.asset} ${t.direction} ${t.entry1}${hasE2(t) ? " " + t.entry2 : ""}`];
-      if (t.discarded) { B.push("DESCARTADA (no se activó)"); return B.join("\n"); }
-      if (stat(t) === "PENDIENTE") { B.push("PENDIENTE, AÚN SIN ACTIVAR"); return B.join("\n"); }
-      legKeys(t).forEach((k) => { B.push(...legJourney(t, k)); });
+      const action = `${t.direction}${t.orderType ? " " + t.orderType : ""}`;
+      const B = [`${t.asset} ${action} ${t.entry1}${hasE2(t) ? " " + t.entry2 : ""}`];
+      if (t.discarded) { B.push("", "descartada (no se activó)"); return B.join("\n"); }
+      if (stat(t) === "PENDIENTE") { B.push("", "pendiente, aún sin activar"); return B.join("\n"); }
+      const keys = legKeys(t);
+      keys.forEach((k) => { B.push("", ...legJourney(t, k, keys.length > 1)); });
       const note = (t.notes || "").trim();
-      if (note) B.push(`📝 ${note.replace(/\s*\n\s*/g, " ")}`);
+      if (note) B.push("", `📝 ${note.replace(/\s*\n\s*/g, " ")}`);
       return B.join("\n");
     });
     const D = ["📊 PRECISION ZONE", title, `Mercado: ${scopeName}`, ""];
@@ -4795,6 +4844,7 @@ export default function App() {
       sub: p.sub,
       broker: p.broker,
       direction: p.direction,
+      orderType: p.orderType || "",
       entry1: p.entry1,
       entry2: p.entry2,
       activation: "E1",
