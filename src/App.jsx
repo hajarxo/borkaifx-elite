@@ -2280,7 +2280,12 @@ function monthlyData(trades, ref, scope) {
   sent.forEach((t) => {
     const p = Number(t.pips) || 0, d = tdate(t);
     if (t.discarded || t.status === "Descartada") tiles.push({ d, k: "dis", p: 0 });
-    else if (isClosed(t)) tiles.push({ d, k: p > 0 ? "win" : p < 0 || (t.status === "SL" && p === 0) ? "loss" : "be", p, unit: unitWord(t) });
+    else if (isClosed(t)) {
+      // BE se muestra como BE aunque los parciales dejen profit: manda cómo cerró la entrada, no el signo
+      const legs = legKeys(t).map((k) => legOf(t, k));
+      const closedBE = legs.some((L) => L.status === "BE") && !legs.some((L) => L.status === "TP");
+      tiles.push({ d, k: closedBE ? "be" : p > 0 ? "win" : p < 0 || (t.status === "SL" && p === 0) ? "loss" : "be", p, unit: unitWord(t) });
+    }
   });
   const units = Array.from(new Set(tiles.filter((x) => x.unit).map((x) => x.unit)));
   return { rg, sentCount: sent.length, tiles, units };
@@ -2314,7 +2319,8 @@ async function drawMonthlyImage(trades, ref, scope, bg) {
   const dec = wins.length + losses.length;
   const wr = dec ? Math.round((wins.length / dec) * 1000) / 10 : 0;
   const sumW = round1(wins.reduce((a, t) => a + t.p, 0)), sumL = round1(losses.reduce((a, t) => a + t.p, 0));
-  const net = round1(sumW + sumL);
+  const sumBE = round1(tiles.filter((t) => t.k === "be").reduce((a, t) => a + t.p, 0));
+  const net = round1(sumW + sumL + sumBE); // el profit de parciales en BE sí cuenta en el neto
   const uName = units.length === 1 && units[0] === "puntos" ? "puntos" : "pips";
   const nf = (v) => Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 1 });
   const sg = (v) => (v > 0 ? "+" : v < 0 ? "-" : "");
