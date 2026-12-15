@@ -1922,7 +1922,11 @@ function buildReport(trades, mode, ref, scope) {
       if (t.discarded) { B.push("", "descartada (no se activó)"); return B.join("\n"); }
       if (stat(t) === "PENDIENTE") { B.push("", "pendiente, aún sin activar"); return B.join("\n"); }
       const keys = legKeys(t);
-      keys.forEach((k) => { B.push("", ...legJourney(t, k, keys.length > 1)); });
+      if (hasE2(t) && keys.length === 1) {
+        const only = keys[0] === "e1" ? t.entry1 : t.entry2;
+        B.push("", `Se activó una sola entrada: ${only}`);
+      }
+      keys.forEach((k) => { B.push("", ...legJourney(t, k, hasE2(t))); });
       const note = (t.notes || "").trim();
       if (note) B.push("", `📝 ${note.replace(/\s*\n\s*/g, " ")}`);
       return B.join("\n");
