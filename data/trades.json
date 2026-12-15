@@ -8804,10 +8804,10 @@
         "reached": null
       },
       "e2": {
-        "status": "TP",
-        "exit": 3687,
-        "pips": 150,
-        "tpIdx": 0,
+        "status": "BE",
+        "exit": 3702,
+        "pips": 0,
+        "tpIdx": null,
         "reached": null
       }
     },
@@ -8819,7 +8819,7 @@
       "VIP Signal"
     ],
     "status": "TP",
-    "pips": 160,
-    "r": 1.21
+    "pips": 10,
+    "r": 0.06
   }
 ]
