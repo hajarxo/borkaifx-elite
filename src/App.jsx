@@ -2135,7 +2135,7 @@ function recapData(trades, mode, ref, scope) {
 }
 const cnv = (w, h, sc) => { const c = document.createElement("canvas"); c.width = w * sc; c.height = h * sc; const x = c.getContext("2d"); x.scale(sc, sc); return [c, x]; };
 /* Fondo de las imágenes de resumen: foto subida por Jiusmar oscurecida para que el texto
-   se lea, o el color de marca #131722 si no sube ninguna. Logo del lobo arriba a la derecha. */
+   se lea, o el color de marca #131722 si no sube ninguna.  */
 async function drawRecapBg(x, W, H, bg) {
   x.fillStyle = "#131722"; x.fillRect(0, 0, W, H);
   if (bg) {
@@ -2155,15 +2155,6 @@ async function drawRecapBg(x, W, H, bg) {
   g.addColorStop(0, "rgba(33,150,243,.16)"); g.addColorStop(1, "rgba(33,150,243,0)");
   x.fillStyle = g; x.fillRect(0, 0, W, H);
 }
-async function drawWolfLogo(x, W) {
-  try {
-    const im = await loadImg(LOGO);
-    const size = 118;
-    const sc = Math.min(size / im.width, size / im.height);
-    const dw = im.width * sc, dh = im.height * sc;
-    x.drawImage(im, W - 56 - dw, 44, dw, dh);
-  } catch (e) {}
-}
 const ES_DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const ES_MON = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const esShort = (d) => { const p = ymdParts(d); return `${p.d} ${ES_MON[p.m - 1]}`; };
@@ -2177,7 +2168,6 @@ async function drawRecapImage(trades, mode, ref, scope, bg) {
   const T = (s, px, py, o = {}) => { x.font = F(o.w || 400, o.s || 30); x.fillStyle = o.c || INK; x.textAlign = o.a || "left"; x.textBaseline = "alphabetic"; x.fillText(s, px, py); return x.measureText(s).width; };
   const fitS = (txt, wt, size, maxW) => { let z = size; x.font = F(wt, z); while (z > 40 && x.measureText(txt).width > maxW) { z -= 4; x.font = F(wt, z); } return z; };
   await drawRecapBg(x, W, H, bg);
-  await drawWolfLogo(x, W);
   const uName = units.length === 1 && units[0] === "puntos" ? "puntos" : "pips";
   const total = round1(list.reduce((a, t) => a + t.p, 0));
   const wins = list.filter((t) => t.win).length, losses = list.filter((t) => t.loss).length;
@@ -2307,14 +2297,13 @@ async function drawMonthlyImage(trades, ref, scope, bg) {
   const panelTop = 470, panelH = pad * 2 + rows * pitch - 14 + 6;
   const capY = panelTop + panelH + 56;
   const statsY = capY + 70;
-  const H = statsY + 150 + 70 + 70 + 120 + 110 + 120;
+  const H = statsY + 150 + 70 + 70 + 120 + 60;
   const [c, x] = cnv(W, H, SC);
   const BG = "#131722", INK = "#FFFFFF", MUTED = "#8D909A", POS = "#2196F3", NEG = "#9598A1", GOLD = ACCENT_HEX;
   const F = (wt, sz) => `${wt} ${sz}px Inter, "Segoe UI", Arial, sans-serif`;
   const T = (txt, px, py, o = {}) => { x.font = F(o.w || 400, o.s || 30); x.fillStyle = o.c || INK; x.textAlign = o.a || "left"; x.textBaseline = "alphabetic"; x.fillText(txt, px, py); return x.measureText(txt).width; };
   const fitS = (txt, wt, size, maxW) => { let z = size; x.font = F(wt, z); while (z > 18 && x.measureText(txt).width > maxW) { z -= 2; x.font = F(wt, z); } return z; };
   await drawRecapBg(x, W, H, bg);
-  await drawWolfLogo(x, W);
   // cuadrícula tenue de cuaderno
   x.strokeStyle = "rgba(255,255,255,.035)"; x.lineWidth = 1;
   for (let gx = 0; gx <= W; gx += 48) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
@@ -2393,12 +2382,7 @@ async function drawMonthlyImage(trades, ref, scope, bg) {
   // Aviso y llamada al VIP
   T("Resultados pasados no garantizan resultados futuros.", W / 2, statsY + bh + 124, { s: 24, c: "#8D909A", a: "center" });
   T("Operar productos apalancados implica un alto riesgo para tu capital.", W / 2, statsY + bh + 156, { s: 24, c: "#8D909A", a: "center" });
-  const by = statsY + bh + 200, bwid = 560;
-  rrect(x, (W - bwid) / 2, by, bwid, 96, 16);
-  const bg2 = x.createLinearGradient(0, by, 0, by + 96); bg2.addColorStop(0, "#64B5F6"); bg2.addColorStop(1, "#2196F3");
-  x.fillStyle = bg2; x.fill();
-  T("Únete al VIP ahora →", W / 2, by + 62, { s: 40, w: 800, c: "#0B1220", a: "center" });
-  T("t.me/pzfxtrading", W / 2, by + 150, { s: 30, c: ACCENT_HEX, w: 700, a: "center" });
+  T("t.me/pzfxtrading", W / 2, statsY + bh + 238, { s: 30, c: ACCENT_HEX, w: 700, a: "center" });
   return { url: c.toDataURL("image/png"), mixed: units.length > 1, count: n };
 }
 
