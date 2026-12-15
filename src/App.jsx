@@ -2087,7 +2087,7 @@ function buildRecap(trades, mode, ref, scope) {
     .filter((t) => tdate(t) >= rg.from && tdate(t) <= rg.to && !t.discarded && isClosed(t))
     .filter((t) => scope === "ALL" || (scope === "CFD" ? t.category === "CFD" : scope === "DERIV" ? t.category === "SINTETICO" && t.broker !== "WELTRADE" : t.category === "SINTETICO" && t.broker === "WELTRADE"))
     .sort((a, b) => (tdate(a) < tdate(b) ? -1 : tdate(a) > tdate(b) ? 1 : 0));
-  const title = mode === "weekly" || mode === "custom" ? "WEEKLY RECAP" : mode === "monthly" ? "MONTHLY RECAP" : "DAILY RECAP";
+  const title = mode === "weekly" || mode === "custom" ? "RESUMEN SEMANAL" : mode === "monthly" ? "RESUMEN MENSUAL" : "RESUMEN DIARIO";
   const range = rg.from === rg.to ? fmtDate(rg.from) : `${fmtDate(rg.from)} al ${fmtDate(rg.to)}`;
   let wins = 0, losses = 0, be = 0;
   const tot = {};
@@ -2095,7 +2095,7 @@ function buildRecap(trades, mode, ref, scope) {
     const p = Number(t.pips) || 0;
     const U = unitWord(t).toUpperCase();
     tot[U] = round1((tot[U] || 0) + p);
-    const dir = t.direction === "SELL" ? "Sell" : "Buy";
+    const dir = t.direction === "SELL" ? "Venta" : "Compra";
     let res;
     if (t.status === "BE" && p === 0) { be++; res = hitMax(t) >= 0 ? `BE (tocó TP${hitMax(t) + 1})` : "BE"; }
     else if (p > 0) { wins++; res = `+${nfmt(p)} ${U} ✅`; }
@@ -2111,7 +2111,7 @@ function buildRecap(trades, mode, ref, scope) {
   const L = [`📊 PRECISION ZONE · ${title}`, `🗓 ${range}`, ""];
   if (!lines.length) L.push("Sin operaciones cerradas en este período.", "");
   else L.push(...lines, "");
-  L.push(`➡️TOTAL: ${totTxt}`, `➡️TAKEN: ${taken}`, `➡️WINS: ${wins}`, `➡️LOSSES: ${losses}`, `➡️BE: ${be}`, `➡️WIN RATE: ${wr}%`);
+  L.push(`➡️TOTAL: ${totTxt}`, `➡️OPERACIONES: ${taken}`, `➡️GANADAS: ${wins}`, `➡️PERDIDAS: ${losses}`, `➡️BE: ${be}`, `➡️EFECTIVIDAD: ${wr}%`);
   return { text: L.join("\n"), count: taken };
 }
 
@@ -2128,13 +2128,46 @@ function recapData(trades, mode, ref, scope) {
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
     .map((t) => {
       const p = Number(t.pips) || 0;
-      return { date: tdate(t), p, r: Number(t.r) || 0, dir: t.direction === "SELL" ? "Sell" : "Buy", unit: unitWord(t), win: p > 0, loss: p < 0 || (t.status === "SL" && p === 0) };
+      return { date: tdate(t), p, r: Number(t.r) || 0, dir: t.direction === "SELL" ? "Venta" : "Compra", unit: unitWord(t), win: p > 0, loss: p < 0 || (t.status === "SL" && p === 0) };
     });
   const units = Array.from(new Set(list.map((x) => x.unit)));
   return { rg, list, units };
 }
 const cnv = (w, h, sc) => { const c = document.createElement("canvas"); c.width = w * sc; c.height = h * sc; const x = c.getContext("2d"); x.scale(sc, sc); return [c, x]; };
-async function drawRecapImage(trades, mode, ref, scope) {
+/* Fondo de las imágenes de resumen: foto subida por Jiusmar oscurecida para que el texto
+   se lea, o el color de marca #131722 si no sube ninguna. Logo del lobo arriba a la derecha. */
+async function drawRecapBg(x, W, H, bg) {
+  x.fillStyle = "#131722"; x.fillRect(0, 0, W, H);
+  if (bg) {
+    try {
+      const im = await loadImg(bg);
+      const sc = Math.max(W / im.width, H / im.height);
+      const dw = im.width * sc, dh = im.height * sc;
+      x.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      const ov = x.createLinearGradient(0, 0, 0, H);
+      ov.addColorStop(0, "rgba(19,23,34,.82)");
+      ov.addColorStop(0.5, "rgba(19,23,34,.72)");
+      ov.addColorStop(1, "rgba(19,23,34,.88)");
+      x.fillStyle = ov; x.fillRect(0, 0, W, H);
+    } catch (e) {}
+  }
+  const g = x.createRadialGradient(W, 0, 0, W, 0, 700);
+  g.addColorStop(0, "rgba(33,150,243,.16)"); g.addColorStop(1, "rgba(33,150,243,0)");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+}
+async function drawWolfLogo(x, W) {
+  try {
+    const im = await loadImg(LOGO);
+    const size = 118;
+    const sc = Math.min(size / im.width, size / im.height);
+    const dw = im.width * sc, dh = im.height * sc;
+    x.drawImage(im, W - 56 - dw, 44, dw, dh);
+  } catch (e) {}
+}
+const ES_DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const ES_MON = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const esShort = (d) => { const p = ymdParts(d); return `${p.d} ${ES_MON[p.m - 1]}`; };
+async function drawRecapImage(trades, mode, ref, scope, bg) {
   const { rg, list, units } = recapData(trades, mode, ref, scope);
   try { await Promise.all([document.fonts.load("700 40px Inter"), document.fonts.load("400 30px Inter")]); } catch (e) {}
   const W = 1024, H = 1280, SC = 2, M = 80;
@@ -2143,11 +2176,9 @@ async function drawRecapImage(trades, mode, ref, scope) {
   const F = (wt, sz) => `${wt} ${sz}px Inter, "Segoe UI", Arial, sans-serif`;
   const T = (s, px, py, o = {}) => { x.font = F(o.w || 400, o.s || 30); x.fillStyle = o.c || INK; x.textAlign = o.a || "left"; x.textBaseline = "alphabetic"; x.fillText(s, px, py); return x.measureText(s).width; };
   const fitS = (txt, wt, size, maxW) => { let z = size; x.font = F(wt, z); while (z > 40 && x.measureText(txt).width > maxW) { z -= 4; x.font = F(wt, z); } return z; };
-  x.fillStyle = BG; x.fillRect(0, 0, W, H);
-  // halo dorado muy suave en la esquina (identidad de la página)
-  const g = x.createRadialGradient(W, 0, 0, W, 0, 700); g.addColorStop(0, "rgba(33,150,243,.16)"); g.addColorStop(1, "rgba(33,150,243,0)");
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const uName = units.length === 1 && units[0] === "puntos" ? "points" : "pips";
+  await drawRecapBg(x, W, H, bg);
+  await drawWolfLogo(x, W);
+  const uName = units.length === 1 && units[0] === "puntos" ? "puntos" : "pips";
   const total = round1(list.reduce((a, t) => a + t.p, 0));
   const wins = list.filter((t) => t.win).length, losses = list.filter((t) => t.loss).length;
   const dec = wins + losses;
@@ -2156,10 +2187,10 @@ async function drawRecapImage(trades, mode, ref, scope) {
   const num2 = (v) => Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 1 });
   const col = (v) => (v > 0 ? POS : v < 0 ? NEG : INK);
   if (mode === "daily") {
-    T("PRECISION ZONE · Signal Performance", M, 112, { s: 31, c: ACCENT_HEX, w: 600 });
-    T("Daily recap", M, 214, { s: 80, w: 800 });
+    T("PRECISION ZONE · Rendimiento de señales", M, 112, { s: 31, c: ACCENT_HEX, w: 600 });
+    T("Resumen diario", M, 214, { s: 80, w: 800 });
     const p = ymdParts(ref);
-    T(`${EN_DAYS[p.dow].slice(0, 3)} ${p.d} ${EN_MON[p.m - 1]}`, M, 270, { s: 36, c: MUTED });
+    T(`${ES_DAYS[p.dow]} ${p.d} de ${MONTHS_ES[p.m - 1].toLowerCase()}`, M, 270, { s: 36, c: MUTED });
     const n = list.length;
     if (n) {
       const cum = [0]; list.forEach((t) => cum.push(round1(cum[cum.length - 1] + t.p)));
@@ -2182,19 +2213,19 @@ async function drawRecapImage(trades, mode, ref, scope) {
         T(t.dir, px, 790, { s: n > 6 ? 26 : 32, w: 500, a: "center" });
         T(`${t.r >= 0 ? "+" : "-"}${Math.abs(t.r).toFixed(2)}R`, px, 828, { s: 25, c: MUTED, a: "center" });
       });
-    } else T("No closed trades", M, 600, { s: 40, c: MUTED });
+    } else T("Sin operaciones cerradas", M, 600, { s: 40, c: MUTED });
     const dTxt = `${sg(total)}${num2(total)}`;
     x.font = F(700, 48); const uW = x.measureText(uName).width + 20;
     const dS = fitS(dTxt, 800, 120, W - 2 * M - uW);
     const tw = T(dTxt, M, 990, { s: dS, w: 800, c: col(total) });
     T(uName, M + tw + 20, 990, { s: 48, w: 700 });
     const cols = [M, 368, 656];
-    T(`${dec ? Math.round((wins / dec) * 100) : 0}%`, cols[0], 1130, { s: 46, w: 700 }); T("Win rate", cols[0], 1170, { s: 28, c: MUTED });
-    T(`${wins}W // ${losses}L`, cols[1], 1130, { s: 46, w: 700 }); T(`${list.length} trades`, cols[1], 1170, { s: 28, c: MUTED });
-    T(`${sg(netR)}${Math.abs(netR).toFixed(2)}R`, cols[2], 1130, { s: 46, w: 700 }); T("Net R", cols[2], 1170, { s: 28, c: MUTED });
+    T(`${dec ? Math.round((wins / dec) * 100) : 0}%`, cols[0], 1130, { s: 46, w: 700 }); T("Efectividad", cols[0], 1170, { s: 28, c: MUTED });
+    T(`${wins}G // ${losses}P`, cols[1], 1130, { s: 46, w: 700 }); T(`${list.length} operaciones`, cols[1], 1170, { s: 28, c: MUTED });
+    T(`${sg(netR)}${Math.abs(netR).toFixed(2)}R`, cols[2], 1130, { s: 46, w: 700 }); T("R neto", cols[2], 1170, { s: 28, c: MUTED });
   } else {
-    T("VIP Performance", M, 112, { s: 31, c: ACCENT_HEX, w: 600 });
-    T("Weekly recap", M, 226, { s: 100, w: 800 });
+    T("PRECISION ZONE · Rendimiento VIP", M, 112, { s: 31, c: ACCENT_HEX, w: 600 });
+    T("Resumen semanal", M, 226, { s: 92, w: 800 });
     // filas: lunes a viernes siempre; domingo y sábado solo si hubo operaciones
     const days = [];
     const nDays = Math.min(7, Math.round((new Date(rg.to).getTime() - new Date(rg.from).getTime()) / 86400000) + 1);
@@ -2205,7 +2236,7 @@ async function drawRecapImage(trades, mode, ref, scope) {
     }
     if (!days.length) days.push({ d: rg.from, dow: ymdParts(rg.from).dow, ts: [] });
     const first = days[0].d, last = days[days.length - 1].d;
-    T(ymdParts(first).m === ymdParts(last).m ? `${ymdParts(first).d} – ${enShort(last)}` : `${enShort(first)} – ${enShort(last)}`, M, 285, { s: 36, c: MUTED });
+    T(ymdParts(first).m === ymdParts(last).m ? `${ymdParts(first).d} – ${esShort(last)}` : `${esShort(first)} – ${esShort(last)}`, M, 285, { s: 36, c: MUTED });
     const top = 330, rowH = Math.min(87, 470 / days.length);
     x.strokeStyle = "rgba(255,255,255,.12)"; x.lineWidth = 1.5;
     x.beginPath(); x.moveTo(M, top); x.lineTo(W - M, top); x.stroke();
@@ -2213,34 +2244,35 @@ async function drawRecapImage(trades, mode, ref, scope) {
       const yb = top + (i + 1) * rowH, ym = top + i * rowH + rowH / 2 + 12;
       const dp = round1(dd.ts.reduce((a, t) => a + t.p, 0));
       const dw = dd.ts.filter((t) => t.win).length, dl = dd.ts.filter((t) => t.loss).length;
-      T(EN_DAYS[dd.dow], M, ym, { s: 38, w: 500 });
-      T(dd.ts.length ? `${dw} ${dw === 1 ? "Win" : "Wins"} // ${dl} ${dl === 1 ? "Loss" : "Loss"}` : "No trades", 392, ym - 2, { s: 28, c: MUTED });
+      T(ES_DAYS[dd.dow], M, ym, { s: 38, w: 500 });
+      T(dd.ts.length ? `${dw} ${dw === 1 ? "ganada" : "ganadas"} // ${dl} ${dl === 1 ? "perdida" : "perdidas"}` : "Sin operaciones", 392, ym - 2, { s: 28, c: MUTED });
       T(dd.ts.length ? `${sg(dp)}${num2(dp)} ${uName}` : "—", W - M, ym, { s: 36, w: 700, c: dd.ts.length ? col(dp) : MUTED, a: "right" });
       x.beginPath(); x.moveTo(M, yb); x.lineTo(W - M, yb); x.stroke();
     });
     const by = top + days.length * rowH;
-    T("Overall", M, by + 85, { s: 30, c: MUTED });
+    T("Total de la semana", M, by + 85, { s: 30, c: MUTED });
     const wTxt = `${sg(total)}${num2(total)}`;
     x.font = F(800, 100); // el número va grande y la unidad más pequeña para que todo quepa
     const wS = fitS(wTxt, 800, 104, W - 2 * M - 190);
     const tw = T(wTxt, M, by + 190, { s: wS, w: 800, c: col(total) });
     T(uName, M + tw + 16, by + 190, { s: Math.round(wS * 0.42), w: 700, c: col(total) });
-    T(`${wins} ${wins === 1 ? "Win" : "Wins"} // ${losses} ${losses === 1 ? "Loss" : "Losses"}`, M, by + 262, { s: 36, w: 500 });
-    T(`${dec ? (Math.round((wins / dec) * 10000) / 100).toFixed(2) : "0.00"}% win rate`, W - M, by + 262, { s: 36, w: 500, a: "right" });
+    T(`${wins} ${wins === 1 ? "ganada" : "ganadas"} // ${losses} ${losses === 1 ? "perdida" : "perdidas"}`, M, by + 262, { s: 36, w: 500 });
+    T(`${dec ? (Math.round((wins / dec) * 10000) / 100).toFixed(2) : "0.00"}% de efectividad`, W - M, by + 262, { s: 36, w: 500, a: "right" });
     if (uName === "pips") {
       const gy = by + 345;
-      T("Weekly gain", M, gy, { s: 28, c: MUTED });
+      T("Ganancia de la semana según lotaje", M, gy, { s: 28, c: MUTED });
       [["0.01", 0.1, M], ["0.10", 1, 368], ["1.00", 10, 656]].forEach(([lot, f, px]) => {
         const v = Math.round(total * f);
         T(`${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString("en-US")}`, px, gy + 52, { s: 44, w: 700, c: v < 0 ? NEG : INK });
-        T(`${lot} lots`, px, gy + 90, { s: 26, c: MUTED });
+        T(`${lot} lotes`, px, gy + 90, { s: 26, c: MUTED });
       });
     }
   }
   if (mode === "daily") {
-    T("Not financial advice. Past performance isn't a guarantee.", M, 1226, { s: 22, c: "#8D909A" });
-    T("Trading leveraged products is high risk.", M, 1256, { s: 22, c: "#8D909A" });
+    T("Contenido educativo, no es consejo de inversión.", M, 1226, { s: 22, c: "#8D909A" });
+    T("t.me/pzfxtrading", M, 1256, { s: 24, c: ACCENT_HEX, w: 600 });
   }
+  if (mode !== "daily") T("t.me/pzfxtrading", M, H - 28, { s: 24, c: ACCENT_HEX, w: 600 });
   return { url: c.toDataURL("image/png"), mixed: units.length > 1, count: list.length };
 }
 
@@ -2263,7 +2295,7 @@ function monthlyData(trades, ref, scope) {
   const units = Array.from(new Set(tiles.filter((x) => x.unit).map((x) => x.unit)));
   return { rg, sentCount: sent.length, tiles, units };
 }
-async function drawMonthlyImage(trades, ref, scope) {
+async function drawMonthlyImage(trades, ref, scope, bg) {
   const { tiles, units, sentCount } = monthlyData(trades, ref, scope);
   try { await Promise.all([document.fonts.load("800 40px Inter"), document.fonts.load("700 40px Inter"), document.fonts.load("400 30px Inter")]); } catch (e) {}
   const W = 1024, SC = 2, M = 60;
@@ -2281,9 +2313,8 @@ async function drawMonthlyImage(trades, ref, scope) {
   const F = (wt, sz) => `${wt} ${sz}px Inter, "Segoe UI", Arial, sans-serif`;
   const T = (txt, px, py, o = {}) => { x.font = F(o.w || 400, o.s || 30); x.fillStyle = o.c || INK; x.textAlign = o.a || "left"; x.textBaseline = "alphabetic"; x.fillText(txt, px, py); return x.measureText(txt).width; };
   const fitS = (txt, wt, size, maxW) => { let z = size; x.font = F(wt, z); while (z > 18 && x.measureText(txt).width > maxW) { z -= 2; x.font = F(wt, z); } return z; };
-  x.fillStyle = BG; x.fillRect(0, 0, W, H);
-  const g = x.createRadialGradient(W, 0, 0, W, 0, 760); g.addColorStop(0, "rgba(33,150,243,.16)"); g.addColorStop(1, "rgba(33,150,243,0)");
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  await drawRecapBg(x, W, H, bg);
+  await drawWolfLogo(x, W);
   // cuadrícula tenue de cuaderno
   x.strokeStyle = "rgba(255,255,255,.035)"; x.lineWidth = 1;
   for (let gx = 0; gx <= W; gx += 48) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
@@ -2295,17 +2326,17 @@ async function drawMonthlyImage(trades, ref, scope) {
   const wr = dec ? Math.round((wins.length / dec) * 1000) / 10 : 0;
   const sumW = round1(wins.reduce((a, t) => a + t.p, 0)), sumL = round1(losses.reduce((a, t) => a + t.p, 0));
   const net = round1(sumW + sumL);
-  const uName = units.length === 1 && units[0] === "puntos" ? "points" : "pips";
+  const uName = units.length === 1 && units[0] === "puntos" ? "puntos" : "pips";
   const nf = (v) => Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 1 });
   const sg = (v) => (v > 0 ? "+" : v < 0 ? "-" : "");
 
   // Encabezado
-  T("PRECISION ZONE · Monthly Results", M, 100, { s: 28, c: GOLD, w: 600 });
+  T("PRECISION ZONE · Resultados del mes", M, 100, { s: 28, c: GOLD, w: 600 });
   const mp = ymdParts(ref.slice(0, 7) + "-01");
-  T("Monthly recap", M, 205, { s: 92, w: 800 });
-  T(`${EN_MONTH_FULL[mp.m - 1]} ${mp.y}`, M, 262, { s: 38, c: MUTED });
+  T("Resumen mensual", M, 205, { s: 88, w: 800 });
+  T(`${MONTHS_ES[mp.m - 1]} ${mp.y}`, M, 262, { s: 38, c: MUTED });
   // Caja: total de trades enviados (incluye descartados) y win rate
-  const chip = `${sentCount} TRADES SENT   |   ${wr}% WIN RATE`;
+  const chip = `${sentCount} SEÑALES ENVIADAS   |   ${wr}% DE EFECTIVIDAD`;
   const cs = fitS(chip, 700, 38, W - 2 * M - 60);
   x.font = F(700, cs); const cw = x.measureText(chip).width + 60;
   const cx0 = (W - cw) / 2;
@@ -2314,7 +2345,7 @@ async function drawMonthlyImage(trades, ref, scope) {
 
   // Panel con las operaciones (una casilla por operación, con su fecha)
   rrect(x, M, panelTop, W - 2 * M, panelH, 22); x.fillStyle = "rgba(255,255,255,.035)"; x.fill(); x.strokeStyle = "rgba(255,255,255,.14)"; x.lineWidth = 2; x.stroke();
-  if (!n) T("No closed trades this month", W / 2, panelTop + panelH / 2 + 12, { s: 34, c: MUTED, a: "center" });
+  if (!n) T("Sin operaciones cerradas este mes", W / 2, panelTop + panelH / 2 + 12, { s: 34, c: MUTED, a: "center" });
   tiles.forEach((t, i) => {
     const col = i % cols, row = Math.floor(i / cols);
     const tx = M + pad + col * (tw + gap), ty = panelTop + pad + row * pitch;
@@ -2335,10 +2366,10 @@ async function drawMonthlyImage(trades, ref, scope) {
       else { x.moveTo(mx - 13 * k, my - 6 * k); x.lineTo(mx + 13 * k, my - 6 * k); x.moveTo(mx - 13 * k, my + 7 * k); x.lineTo(mx + 13 * k, my + 7 * k); }
       x.stroke();
     }
-    T(enShort(t.d), mx, ty + th + labH - 6, { s: cols === 8 ? 20 : 17, c: MUTED, a: "center" });
+    T(esShort(t.d), mx, ty + th + labH - 6, { s: cols === 8 ? 20 : 17, c: MUTED, a: "center" });
   });
   // Leyenda
-  const cap = "EVERY TRADE COUNTS";
+  const cap = "CADA OPERACIÓN CUENTA";
   x.font = F(700, 26); const capW = x.measureText(cap).width + 56;
   rrect(x, (W - capW) / 2, capY - 36, capW, 54, 12); x.fillStyle = "rgba(255,255,255,.06)"; x.fill(); x.strokeStyle = "rgba(255,255,255,.14)"; x.lineWidth = 1.5; x.stroke();
   T(cap, W / 2, capY, { s: 26, w: 700, a: "center", c: INK });
@@ -2346,9 +2377,9 @@ async function drawMonthlyImage(trades, ref, scope) {
   // Totales: ganadas, perdidas y neto
   const bw = (W - 2 * M - 2 * 18) / 3, bh = 150;
   const boxes = [
-    [`${wins.length} ${wins.length === 1 ? "WIN" : "WINS"}`, `${sg(sumW)}${nf(sumW)} ${uName}`, POS],
-    [`${losses.length} ${losses.length === 1 ? "LOSS" : "LOSSES"}`, `${sg(sumL)}${nf(sumL)} ${uName}`, NEG],
-    ["NET RESULT", `${sg(net)}${nf(net)} ${uName}`, net > 0 ? POS : net < 0 ? NEG : INK],
+    [`${wins.length} ${wins.length === 1 ? "GANADA" : "GANADAS"}`, `${sg(sumW)}${nf(sumW)} ${uName}`, POS],
+    [`${losses.length} ${losses.length === 1 ? "PERDIDA" : "PERDIDAS"}`, `${sg(sumL)}${nf(sumL)} ${uName}`, NEG],
+    ["RESULTADO NETO", `${sg(net)}${nf(net)} ${uName}`, net > 0 ? POS : net < 0 ? NEG : INK],
   ];
   boxes.forEach(([lab, val, col], i) => {
     const bx = M + i * (bw + 18);
@@ -2358,16 +2389,16 @@ async function drawMonthlyImage(trades, ref, scope) {
     const vs = fitS(val, 800, 44, bw - 28);
     T(val, bx + bw / 2, statsY + 112, { s: vs, w: 800, c: col, a: "center" });
   });
-  T(`${be} Break-even   ·   ${dis} Discarded`, W / 2, statsY + bh + 56, { s: 28, c: MUTED, a: "center" });
+  T(`${be} en BE   ·   ${dis} descartadas`, W / 2, statsY + bh + 56, { s: 28, c: MUTED, a: "center" });
   // Aviso y llamada al VIP
-  T("Past results don't guarantee future ones.", W / 2, statsY + bh + 124, { s: 24, c: "#8D909A", a: "center" });
-  T("Trading leveraged products carries a high risk to your capital.", W / 2, statsY + bh + 156, { s: 24, c: "#8D909A", a: "center" });
+  T("Resultados pasados no garantizan resultados futuros.", W / 2, statsY + bh + 124, { s: 24, c: "#8D909A", a: "center" });
+  T("Operar productos apalancados implica un alto riesgo para tu capital.", W / 2, statsY + bh + 156, { s: 24, c: "#8D909A", a: "center" });
   const by = statsY + bh + 200, bwid = 560;
   rrect(x, (W - bwid) / 2, by, bwid, 96, 16);
   const bg2 = x.createLinearGradient(0, by, 0, by + 96); bg2.addColorStop(0, "#64B5F6"); bg2.addColorStop(1, "#2196F3");
   x.fillStyle = bg2; x.fill();
-  T("Join the VIP now →", W / 2, by + 62, { s: 40, w: 800, c: "#0B1220", a: "center" });
-  T("t.me/+RkpZW3vHF5IwZTVh", W / 2, by + 150, { s: 28, c: MUTED, a: "center" });
+  T("Únete al VIP ahora →", W / 2, by + 62, { s: 40, w: 800, c: "#0B1220", a: "center" });
+  T("t.me/pzfxtrading", W / 2, by + 150, { s: 30, c: ACCENT_HEX, w: 700, a: "center" });
   return { url: c.toDataURL("image/png"), mixed: units.length > 1, count: n };
 }
 
@@ -2529,13 +2560,23 @@ function RecapPanel({ trades, defaultScope }) {
   const [copied, setCopied] = useState(false);
   const [img, setImg] = useState(null);
   const [imgMsg, setImgMsg] = useState("");
+  const [bgImg, setBgImg] = useState(null); // foto de fondo opcional para la imagen
+  const bgRef = useRef(null);
+  const pickBg = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => setBgImg(String(r.result || ""));
+    r.readAsDataURL(f);
+    e.target.value = "";
+  };
   const rep = useMemo(() => buildRecap(trades, mode, ref, scope), [trades, mode, ref, scope]);
   useEffect(() => { setImg(null); setImgMsg(""); }, [trades, mode, ref, scope]);
   const makeImg = async () => {
     setImgMsg("");
     if (mode === "custom") { const cr = customRg(ref); if (Math.round((new Date(cr.to) - new Date(cr.from)) / 86400000) > 6) { setImgMsg("Para la imagen elige un rango de máximo 7 días (el texto sí admite cualquier rango)."); setImg(null); return; } }
     try {
-      const r = mode === "monthly" ? await drawMonthlyImage(trades, ref, scope) : await drawRecapImage(trades, mode, ref, scope);
+      const r = mode === "monthly" ? await drawMonthlyImage(trades, ref, scope, bgImg) : await drawRecapImage(trades, mode, ref, scope, bgImg);
       if (r.mixed) { setImgMsg("Hay pips y puntos mezclados: elige un solo mercado (CFDs, Deriv o Weltrade) para generar la imagen."); setImg(null); return; }
       setImg(r.url);
     } catch (e) { setImgMsg("No se pudo generar la imagen."); }
@@ -2589,7 +2630,15 @@ function RecapPanel({ trades, defaultScope }) {
       <textarea ref={taRef} rows={14} className="bx-input mt-3 font-mono text-xs leading-relaxed" value={text} onChange={(e) => setText(e.target.value)} aria-label="Texto del resumen" data-testid="recap-text" />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs bx-muted">Puedes editar el texto antes de copiar</span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={bgRef} type="file" accept="image/*" className="hidden" onChange={pickBg} data-testid="recap-bg-input" />
+          <button type="button" onClick={() => bgRef.current && bgRef.current.click()} className="bx-ghost" data-testid="recap-bg-btn">🖼 Fondo de la imagen</button>
+          {bgImg && (
+            <span className="flex items-center gap-2">
+              <img src={bgImg} alt="Fondo elegido" style={{ width: 44, height: 30, objectFit: "cover", borderRadius: 6, border: "1px solid rgba(var(--fg),.2)" }} />
+              <button type="button" onClick={() => setBgImg(null)} className="bx-ghost">Quitar fondo</button>
+            </span>
+          )}
           <button type="button" onClick={makeImg} className="bx-ghost" data-testid="recap-img-btn">🖼 Generar imagen</button>
           <button type="button" onClick={copy} className="bx-btn">{copied ? "✓ ¡Copiado!" : "Copiar al portapapeles"}</button>
         </div>
@@ -2599,7 +2648,7 @@ function RecapPanel({ trades, defaultScope }) {
         <div className="mt-4 flex flex-col items-center gap-3" data-testid="recap-img">
           <img src={img} alt="Resumen en imagen" style={{ width: "100%", maxWidth: 420, borderRadius: 12, border: "1px solid rgba(var(--fg),.12)" }} />
           <div className="flex flex-wrap gap-2 justify-center">
-            <a className="bx-btn" href={img} download={`borkaifx-${mode === "weekly" ? "weekly" : "daily"}-recap-${ref}.png`}>⬇ Descargar PNG</a>
+            <a className="bx-btn" href={img} download={`precision-zone-resumen-${mode === "monthly" ? "mensual" : mode === "weekly" ? "semanal" : "diario"}-${String(ref).split("|")[0]}.png`}>⬇ Descargar PNG</a>
             <button type="button" className="bx-ghost" onClick={copyImg}>Copiar imagen</button>
           </div>
         </div>
