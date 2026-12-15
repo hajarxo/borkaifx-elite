@@ -907,14 +907,14 @@ async function ghReadJson(path, admin, fallback = []) {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw cloudErr(j?.message || `HTTP ${r.status}`, r.status === 403 ? 401 : r.status);
     let data = fallback;
-    try { data = JSON.parse(b64decode(j.content || "") || "null") ?? fallback; } catch (e) {}
+    try { data = JSON.parse(b64decode(j.content || "") || "null") ?? fallback; } catch (e) { throw cloudErr("JSON_INVALIDO", 500); }
     return { data, sha: j.sha };
   }
   const r = await fetch(`https://raw.githubusercontent.com/${GH.repo}/${GH.branch}/${path}?t=${Date.now()}`, { cache: "no-store" });
   if (r.status === 404) return { data: fallback, sha: null };
   if (!r.ok) throw cloudErr(`HTTP ${r.status}`, r.status);
   let data = fallback;
-  try { data = JSON.parse((await r.text()) || "null") ?? fallback; } catch (e) {}
+  try { data = JSON.parse((await r.text()) || "null") ?? fallback; } catch (e) { throw cloudErr("JSON_INVALIDO", 500); }
   return { data, sha: null };
 }
 
@@ -963,7 +963,8 @@ const sortTrades = (a, b) => ((a.date || "") < (b.date || "") ? -1 : (a.date || 
 let openLocked = false;
 async function cloudPull(admin) {
   const { data } = await ghReadJson(GH.tradesPath, admin);
-  let raw = Array.isArray(data) ? data : [];
+  if (!Array.isArray(data)) throw cloudErr("FORMATO_INVALIDO", 500); // un archivo danado es un error, no "cero operaciones"
+  let raw = data;
   if (admin) {
     const o = await readOpen();
     openLocked = o.locked;
@@ -1832,40 +1833,47 @@ function buildReport(trades, mode, ref, scope) {
 
   if (mode === "daily") {
     const uu = (t) => unitWord(t).toUpperCase();
+    // Recorrido por entrada: cada entrada cuenta su historia (cerrada con profit,
+    // o los TP que tocó y cómo cerró: BE con % asegurado según el plan, o SL).
+    const PLAN = { gold: [60, 20, 10], other: [70, 30] };
+    const securedPct = (t, idx) => {
+      const plan = (t.sub === "Oro/Metales" || /XAU|XAG|GOLD|SILVER/.test((t.asset || "").toUpperCase())) ? PLAN.gold : PLAN.other;
+      return Math.min(100, plan.slice(0, idx + 1).reduce((a, x) => a + x, 0));
+    };
+    const legJourney = (t, k) => {
+      const L = legOf(t, k);
+      const e = k === "e1" ? t.entry1 : t.entry2;
+      const U = uu(t);
+      const p = num(L.pips);
+      const ps = p === null ? "" : ` ${fmtP(p)} ${U}`;
+      if (L.status === "Pendiente") return [`${e} SIN ACTIVAR`];
+      if (!L.status || L.status === "Abierta") {
+        const r = num(L.reached);
+        const hits = r === null ? [] : Array.from({ length: r + 1 }, (_, x) => `HIT TP${x + 1} ✅`);
+        return hits.length ? [String(e), ...hits, "SIGUE ACTIVA"] : [`${e} SIGUE ACTIVA`];
+      }
+      if (isRun(L)) {
+        const r = L.tpIdx ?? num(L.reached) ?? 0;
+        return [String(e), ...Array.from({ length: r + 1 }, (_, x) => `HIT TP${x + 1} ✅`), `DEJADA CORRER${ps} ✅`];
+      }
+      if ((L.status === "TP" || L.status === "MANUAL") && p !== null && p > 0) return [`${e} CERRADO ${fmtP(p)} ${U} PROFITS ✅`];
+      if (L.status === "MANUAL") return [`${e} CERRADO${ps}`];
+      const r = num(L.reached);
+      if (L.status === "BE") {
+        if (r === null) return [`${e} CERRÓ EN BE ➖`];
+        return [String(e), ...Array.from({ length: r + 1 }, (_, x) => `HIT TP${x + 1} ✅`), `CERRÓ EN BE · ${securedPct(t, r)}% ASEGURADO`];
+      }
+      if (L.status === "SL") {
+        if (r === null) return [`${e} SL HIT${ps} ❌`];
+        return [String(e), ...Array.from({ length: r + 1 }, (_, x) => `HIT TP${x + 1} ✅`), `CERRÓ EN SL${ps} ❌`];
+      }
+      return [`${e} ${L.status}${ps}`];
+    };
     const blocks = list.map((t) => {
-      const B = [`${t.asset} ${t.direction} ${t.entry1}${hasE2(t) ? "-" + t.entry2 : ""}`];
-      if (t.discarded) { B.push("Entrada descartada."); return B.join("\n"); }
-      if (stat(t) === "PENDIENTE") { B.push("Orden pendiente, aún sin activar."); return B.join("\n"); }
-      const legs = legKeys(t).map((k) => ({ k, L: legOf(t, k), e: k === "e1" ? t.entry1 : t.entry2 }));
-      const ref = legs.find((x) => x.L.status && x.L.status !== "Pendiente") || legs[0];
-      const hm = hitMax(t);
-      const run = legs.find((x) => isRun(x.L));
-      for (let i = 0; i <= hm; i++) {
-        const lvl = (t.tps || [])[i];
-        let p = lvl === "OPEN" || lvl === undefined ? null : calcPips(t, ref.k, lvl);
-        if (p === null && run) p = num(run.L.pips);
-        B.push(`TP ${i + 1} HIT${p !== null ? ` ${fmtP(p)} ${uu(t)}` : ""} ✅`);
-      }
-      if (hm < 0) {
-        const slL = legs.filter((x) => x.L.status === "SL");
-        if (slL.length) B.push(`SL HIT ${fmtP(round1(slL.reduce((a, x) => a + (num(x.L.pips) ?? 0), 0)))} ${uu(t)} ❌`);
-        else if (legs.length && legs.every((x) => x.L.status === "BE")) B.push("BE ➖ (cerró sin pérdida ni ganancia)");
-      }
-      const both = hasE2(t) && t.activation === "BOTH";
-      const cl = [];
-      if (hasE2(t)) cl.push(both ? "Ambas entradas abiertas" : `Solo se activó la entrada ${t.activation === "E2" ? "2" : "1"} (${legs[0].e})`);
-      legs.forEach(({ L, e: e0 }) => {
-        const e = hasE2(t) ? e0 : "La entrada";
-        const p = num(L.pips);
-        const ps = p === null ? "" : ` ${fmtP(p)} ${unitWord(t)}`;
-        if (L.status === "MANUAL") cl.push(`${e} se cerró manual${ps}`);
-        else if (L.status === "SL" && hm >= 0) cl.push(`${e} cerró en SL${ps}`);
-        else if (L.status === "BE" && hm >= 0) cl.push(`${e} cerró en BE${p ? ps : ""}`);
-        else if (L.status === "TP" && L.exit !== "OPEN" && L.tpIdx !== null && L.tpIdx !== undefined && L.tpIdx < hm) cl.push(`${e} cerró en TP ${L.tpIdx + 1}${ps}`);
-        else if (isRun(L)) cl.push(`${e} dejada correr (TP open)${ps}`);
-        else if (!L.status || L.status === "Abierta") cl.push(`${e} sigue activa`);
-      });
-      if (cl.length) { const txt = cl.join(", ") + "."; B.push("", txt.charAt(0).toUpperCase() + txt.slice(1)); }
+      const B = [`${t.asset} ${t.direction} ${t.entry1}${hasE2(t) ? " " + t.entry2 : ""}`];
+      if (t.discarded) { B.push("DESCARTADA (no se activó)"); return B.join("\n"); }
+      if (stat(t) === "PENDIENTE") { B.push("PENDIENTE, AÚN SIN ACTIVAR"); return B.join("\n"); }
+      legKeys(t).forEach((k) => { B.push(...legJourney(t, k)); });
       const note = (t.notes || "").trim();
       if (note) B.push(`📝 ${note.replace(/\s*\n\s*/g, " ")}`);
       return B.join("\n");
@@ -2542,112 +2550,6 @@ function RecapPanel({ trades, defaultScope }) {
             <button type="button" className="bx-ghost" onClick={copyImg}>Copiar imagen</button>
           </div>
         </div>
-      )}
-    </section>
-  );
-}
-
-/* ----------------------------- Calendario de noticias USD (Forex Factory) ----------------------------- */
-const FF_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
-function TvEvents() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.innerHTML = "";
-    const s = document.createElement("script");
-    s.src = "https://s3.tradingview.com/external-embedding/embed-widget-events.js";
-    s.async = true;
-    s.innerHTML = JSON.stringify({ colorTheme: "dark", isTransparent: true, width: "100%", height: "520", locale: "es", importanceFilter: "0,1", countryFilter: "us" });
-    el.appendChild(s);
-  }, []);
-  return <div ref={ref} className="tradingview-widget-container" data-testid="tv-events" />;
-}
-function NewsCalendar() {
-  const [state, setState] = useState({ status: "loading", items: [] });
-  const load = async (force) => {
-    setState((s) => ({ ...s, status: "loading" }));
-    try {
-      let raw = null;
-      try {
-        const c = JSON.parse(sessionStorage.getItem("bx_ff") || "null");
-        if (!force && c && Date.now() - c.t < 30 * 60 * 1000) raw = c.d;
-      } catch (e) {}
-      if (!raw) {
-        const r = await fetch(FF_URL, { cache: "no-store" });
-        if (!r.ok) throw new Error("http " + r.status);
-        raw = await r.json();
-        try { sessionStorage.setItem("bx_ff", JSON.stringify({ t: Date.now(), d: raw })); } catch (e) {}
-      }
-      const items = (Array.isArray(raw) ? raw : [])
-        .filter((e) => e && e.country === "USD" && (e.impact === "High" || e.impact === "Medium"))
-        .map((e) => ({ ...e, ts: new Date(e.date).getTime() }))
-        .filter((e) => !isNaN(e.ts))
-        .sort((a, b) => a.ts - b.ts);
-      setState({ status: "ok", items });
-    } catch (e) {
-      setState({ status: "error", items: [] });
-    }
-  };
-  useEffect(() => { load(false); }, []);
-  const days = {};
-  state.items.forEach((e) => {
-    const d = new Date(e.ts);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    (days[key] = days[key] || []).push(e);
-  });
-  const today = localDate();
-  const hm = (ts) => new Date(ts).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: false });
-  return (
-    <section className="bx-card p-4 md:p-5" data-testid="news-calendar">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="text-xs uppercase tracking-[0.18em] bx-accent font-bold">Noticias USD · Forex Factory</div>
-          <div className="text-xs bx-muted mt-1 flex items-center gap-3 flex-wrap">
-            <span><span style={{ color: "#9598A1" }}>●</span> Impacto alto</span>
-            <span><span style={{ color: "#64B5F6" }}>●</span> Impacto medio</span>
-            <span>Hora en tu zona horaria</span>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" className="bx-ghost" onClick={() => load(true)}>↻ Actualizar</button>
-          <a className="bx-ghost" href="https://www.forexfactory.com/calendar?week=this" target="_blank" rel="noreferrer">Abrir Forex Factory ↗</a>
-        </div>
-      </div>
-      {state.status === "loading" && <div className="mt-4 text-sm bx-muted">Cargando noticias…</div>}
-      {state.status === "error" && (
-        <div className="mt-4">
-          <div className="text-xs bx-muted mb-2">No se pudo leer el feed de Forex Factory desde el navegador. Mostrando el calendario económico de TradingView (EE. UU., impacto alto y medio).</div>
-          <TvEvents />
-        </div>
-      )}
-      {state.status === "ok" && (
-        Object.keys(days).length === 0 ? (
-          <div className="mt-4 rounded-xl p-5 text-center text-sm bx-muted" style={{ background: "rgba(var(--fg),.03)", border: "1px dashed #2A2E39" }}>No hay noticias USD de impacto alto o medio esta semana.</div>
-        ) : (
-          <div className="mt-4 space-y-3" data-testid="news-list">
-            {Object.keys(days).sort().map((k) => (
-              <div key={k}>
-                <div className="text-[11px] tracking-[0.18em] font-bold mb-1" style={{ color: k === today ? ACCENT : "#9aa0aa" }}>
-                  {dayName(k).toUpperCase()} {fmtDate(k)}{k === today ? " · HOY" : ""}
-                </div>
-                <div className="space-y-1">
-                  {days[k].map((e, i) => (
-                    <div key={i} data-testid="news-item" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(var(--fg),.03)", border: `1px solid ${e.impact === "High" ? "rgba(33,150,243,.5)" : "rgba(149,152,161,.35)"}` }}>
-                      <span style={{ color: e.impact === "High" ? "#9598A1" : "#64B5F6" }}>●</span>
-                      <span className="font-mono text-xs text-white w-12 shrink-0">{hm(e.ts)}</span>
-                      <span className="text-white flex-1 min-w-0">{e.title}</span>
-                      <span className="text-[11px] bx-muted shrink-0 text-right">
-                        {e.forecast ? <>Prev. <b className="text-white">{e.forecast}</b></> : null}
-                        {e.previous ? <> · Ant. <b className="text-white">{e.previous}</b></> : null}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )
       )}
     </section>
   );
@@ -4007,81 +3909,6 @@ const rangeText = (mode, ref) => {
   if (mode === "week") { const s = weekStartNum(dayNum(ref)); return `${fmtDate(numToDate(s))} – ${fmtDate(numToDate(s + 6))}`; }
   return monthLabel(String(ref).slice(0, 7));
 };
-const EXIT_GROUPS = [
-  ["be", "Break Even (BE)", "Entradas que cerraron en BE"],
-  ["manual", "Cierre manual", "Entradas con cierre manual"],
-  ["big", "+3 TPs / grandes recorridos", "Más de 3 TPs o recorridos de 500+ pips"],
-];
-// cats = { be: [], manual: [], big: [] }; cada ítem: { id, date, asset, dir, pips, unit, label }
-function ExitCounts({ cats, testid }) {
-  const [mode, setMode] = useState("day");
-  const [ref, setRef] = useState(localDate());
-  const safeRef = /^\d{4}-\d{2}-\d{2}$/.test(ref) ? ref : localDate();
-  return (
-    <div data-testid={testid}>
-      <div className="flex flex-wrap items-center gap-2">
-        {[["day", "Día"], ["week", "Semana"], ["month", "Mes"]].map(([k, l]) => <button key={k} type="button" className={`bx-pill ${mode === k ? "on" : ""}`} onClick={() => setMode(k)} aria-pressed={mode === k}>{l}</button>)}
-        <input type="date" className="bx-input" style={{ maxWidth: 170 }} value={ref} onChange={(e) => setRef(e.target.value)} aria-label="Fecha de referencia" />
-        <span className="text-sm bx-muted" data-testid="exit-range">{rangeText(mode, safeRef)}</span>
-      </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
-        {EXIT_GROUPS.map(([k, title, sub]) => {
-          const items = (cats[k] || []).filter((i) => inRange(i.date, mode, safeRef)).sort((a, b) => (a.date < b.date ? 1 : -1));
-          const c = (m) => (cats[k] || []).filter((i) => inRange(i.date, m, safeRef)).length;
-          return (
-            <div key={k} className="mb-box" data-testid={`exit-${k}`}>
-              <div className="text-sm font-extrabold text-white">{title}</div>
-              <div className="text-[11px] bx-muted">{sub}</div>
-              <div className="mt-2 flex items-baseline gap-2"><span className="bx-num text-4xl font-black" style={{ color: "var(--accent)" }} data-testid={`exit-${k}-n`}>{items.length}</span><span className="text-xs bx-muted">{mode === "day" ? "en el día" : mode === "week" ? "en la semana" : "en el mes"}</span></div>
-              <div className="mt-1 text-[11px] bx-muted">Día {c("day")} · Semana {c("week")} · Mes {c("month")}</div>
-              <ul className="mt-3 space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                {items.map((i) => (
-                  <li key={i.id} className="mb-item"><span className="bx-num text-[11px] bx-muted">{fmtDate(i.date)}</span><b className="text-white">{i.asset}</b><span className="bx-muted text-[11px]">{i.dir}{i.label ? ` · ${i.label}` : ""}</span><span className="ml-auto bx-num text-xs font-bold" style={{ color: i.pips > 0 ? "var(--pos)" : i.pips < 0 ? "var(--neg)" : "var(--cardink2)" }}>{fmtP(i.pips)} {i.unit}</span></li>
-                ))}
-                {items.length === 0 && <li className="text-xs bx-muted">Ninguna en este periodo.</li>}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// Admin: salidas del Track Record (todas las señales cerradas)
-function ExitMetrics({ trades }) {
-  const [big, setBig] = useState(500);
-  const cats = useMemo(() => {
-    const out = { be: [], manual: [], big: [] };
-    trades.forEach((t) => {
-      if (t.discarded || !isClosed(t)) return;
-      const unit = unitWord(t), two = hasE2(t);
-      legKeys(t).forEach((k) => {
-        const L = legOf(t, k), p = num(L.pips) ?? 0;
-        const base = { id: t.id + k, date: t.date, asset: t.asset, dir: t.direction, pips: p, unit, label: two ? k.toUpperCase() : "" };
-        if (L.status === "BE") out.be.push(base);
-        if (L.status === "MANUAL") out.manual.push(base);
-      });
-      const hm = hitMax(t), maxLeg = Math.max(...legKeys(t).map((k) => num(legOf(t, k).pips) ?? 0), num(t.pips) ?? 0);
-      const open = legKeys(t).some((k) => isRun(legOf(t, k)));
-      if (hm >= 3 || maxLeg >= big) out.big.push({ id: t.id, date: t.date, asset: t.asset, dir: t.direction, pips: num(t.pips) ?? 0, unit, label: [hm >= 3 ? `TP${hm + 1}` : "", open ? "OPEN" : "", maxLeg >= big ? `${big}+` : ""].filter(Boolean).join(" · ") });
-    });
-    return out;
-  }, [trades, big]);
-  return (
-    <section className="bx-card p-5 md:p-6" data-testid="exit-metrics">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl md:text-2xl font-black text-white">Salidas y recorridos</h2>
-          <p className="mt-1 text-sm bx-muted max-w-2xl">Cuántas entradas cerraron en BE, con cierre manual o con +3 TPs / grandes recorridos, y cuáles fueron, por día, semana y mes.</p>
-        </div>
-        <label className="text-xs bx-muted flex items-center gap-2">Recorrido grande desde <input type="number" min="1" className="bx-input" style={{ width: 90 }} value={big} onChange={(e) => setBig(Math.max(1, Number(e.target.value) || 500))} aria-label="Recorrido grande en pips" /> pips/puntos</label>
-      </div>
-      <div className="mt-4"><ExitCounts cats={cats} testid="exit-admin" /></div>
-    </section>
-  );
-}
-
 /* ============================================================
    LANDING DE ENTRADA ("/"): una pantalla corta con todos los enlaces.
    Edita aquí los enlaces. Si "url" queda vacío, el botón se muestra como "Próximamente".
@@ -4656,6 +4483,11 @@ export default function App() {
   // ---------- Sincronización con GitHub (data/trades.json) ----------
   const cloud = cloudOn();
   const [cloudState, setCloudState] = useState("loading"); // loading | ok | syncing | error
+  const [hasData, setHasData] = useState(false); // true solo tras una descarga exitosa: sin esto, un error se veia como 0 operaciones
+  const [lastSyncAt, setLastSyncAt] = useState(null);
+  const [syncStarted, setSyncStarted] = useState(false);
+  const needsData = isAdmin || page === "home" || page === "track" || page === "admin";
+  useEffect(() => { if (needsData) setSyncStarted(true); }, [needsData]); // landing, herramientas, senales y legales no descargan el track record
   const tradesRef = useRef(trades);
   tradesRef.current = trades;
   const syncedRef = useRef(new Map()); // id -> json ya guardado en la nube
@@ -4712,6 +4544,8 @@ export default function App() {
       if (!same || !readyRef.current) { setTrades(list); }
       syncedRef.current = m;
       readyRef.current = true;
+      setHasData(true);
+      setLastSyncAt(new Date());
       setCloudState("ok");
     } catch (e) {
       onCloudError(e);
@@ -4719,7 +4553,8 @@ export default function App() {
   };
   // descarga inicial, al cambiar de rol, cada 20 s y al volver a la pestaña
   useEffect(() => {
-    if (!cloud) return undefined;
+    if (!cloud || !syncStarted) return undefined;
+    if (isAdmin) setHasData(false); // al entrar como admin se espera la descarga completa, incluidas las abiertas
     readyRef.current = false;
     failedRef.current = false;
     syncedRef.current = new Map();
@@ -4736,7 +4571,8 @@ export default function App() {
     document.addEventListener("visibilitychange", vis);
     return () => { alive = false; clearInterval(iv); document.removeEventListener("visibilitychange", vis); };
     // eslint-disable-next-line
-  }, [isAdmin, cloud]);
+  }, [isAdmin, cloud, syncStarted]);
+  const retryData = () => { if (!hasData) setCloudState("loading"); pull(); };
   // subida automática de cada cambio del admin
   useEffect(() => { if (cloud && isAdmin) pushDiff(); /* eslint-disable-next-line */ }, [trades, isAdmin]);
   const cloudLabel = { loading: "☁ Conectando…", ok: "☁ GitHub sincronizado", syncing: "☁ Guardando en GitHub…", error: "⚠ Sin conexión con GitHub" }[cloudState];
@@ -4852,7 +4688,7 @@ export default function App() {
     const blob = new Blob([JSON.stringify(trades, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `borkaifx-elite-track-record-${localDate()}.json`;
+    a.download = `precision-zone-track-record-${localDate()}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -4865,7 +4701,7 @@ export default function App() {
       try {
         const data = JSON.parse(reader.result);
         if (!Array.isArray(data)) throw new Error();
-        if (window.confirm(`¿Reemplazar el Track Record actual por ${data.length} operaciones importadas?`)) setTrades(data.map(normalizeAny));
+        if (window.confirm(`¿Reemplazar el Track Record actual por ${data.length} operaciones importadas? Antes se descargará un respaldo del actual.`)) { exportJson(); setTrades(data.map(normalizeAny)); }
       } catch (err) {
         window.alert("Archivo inválido.");
       }
@@ -4921,7 +4757,7 @@ export default function App() {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-extrabold text-white">{t.asset}</span>
                 <DirBadge dir={t.direction} />
-                <span className="text-[11px] bx-muted">{showCat ? `${t.category === "CFD" ? `CFD · ${t.sub}` : `Sintético · ${t.broker}`} · ` : ""}{fmtDate(t.date)}</span>
+                <span className="text-[11px] bx-muted">{showCat ? `${t.category === "CFD" ? `CFD · ${t.sub}` : `Sintético · ${t.broker}`} · ` : ""}{fmtDate(t.date)}{t.date < todayStr ? <b style={{ color: "#64B5F6" }}> · pendiente de un día anterior</b> : null}</span>
               </div>
               <div className="mt-2 text-xs bx-muted">
                 E1 <b className="text-white">{t.entry1}</b>{hasE2(t) ? <> · E2 <b className="text-white">{t.entry2}</b></> : null} · SL <b className="text-[#B2B5BE]">{t.sl === "" ? "—" : t.sl}</b>
@@ -5095,9 +4931,13 @@ export default function App() {
 
       {page !== "admin" && <Ticker />}
 
-      {cloudState === "error" && (
-        <div className="text-center text-xs py-2 px-4 bg-[#9598A1]/20 text-[#9598A1]">
-          ⚠ No se pudo comunicar con GitHub. {isAdmin ? "Tus cambios quedan pendientes y se reintentan solos." : "Reintentando…"}
+      {cloudState === "error" && (page === "home" || page === "admin" || (page === "track" && hasData)) && (
+        <div className="text-center text-xs py-2 px-4 bg-[#9598A1]/20 text-[#9598A1]" role="alert">
+          {isAdmin
+            ? "⚠ No se pudo comunicar con GitHub. Tus cambios quedan pendientes y se reintentan solos."
+            : hasData
+              ? `⚠ No se pudo actualizar. Mostrando los últimos datos cargados${lastSyncAt ? ` (${lastSyncAt.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" })})` : ""}; reintentando…`
+              : "⚠ No se pudieron cargar los resultados. Reintentando…"}
         </div>
       )}
 
@@ -5159,6 +4999,17 @@ export default function App() {
           </div>
         </section>
 
+        {!hasData ? (
+          <section className="bx-card p-8 text-center" data-testid="track-data-state" role={cloudState === "error" ? "alert" : "status"}>
+            <div className="text-lg md:text-xl font-black text-white">{cloudState === "error" ? "No pudimos cargar los resultados" : "Cargando resultados…"}</div>
+            <p className="mt-2 text-sm bx-muted max-w-md mx-auto leading-relaxed">
+              {cloudState === "error"
+                ? "Es un problema de conexión, no significa que no haya operaciones registradas. Reintentamos automáticamente cada 20 segundos."
+                : "Un momento, estamos trayendo las operaciones registradas."}
+            </p>
+            {cloudState === "error" && <button type="button" className="bx-btn mt-5" onClick={retryData}>Reintentar ahora</button>}
+          </section>
+        ) : (<>
         <MainStats trades={market.filter(isPublic)} unit={scopeUnit} />
         <AnnualEvolution trades={market.filter(isPublic)} unit={scopeUnit} />
 
@@ -5274,6 +5125,7 @@ export default function App() {
         </section>
 
         </>)}
+        </>)}
 
         </>)}
         {/* ------------------------- PANEL DE ADMINISTRACIÓN ------------------------- */}
@@ -5310,25 +5162,23 @@ export default function App() {
 
             {adminTab === "dash" && (
               <div className="space-y-6" data-testid="admin-page-dash">
-                <section className="bx-card p-5">
-                  <h2 className="text-xl md:text-2xl font-black text-white">Bienvenido al Dashboard de administración</h2>
-                  <p className="mt-1 text-sm bx-muted">Aquí ves lo importante del día: las noticias USD de impacto alto, las entradas pendientes y las que siguen activas. Carga señales y revisa tus entradas en la página de CFDs.</p>
-                </section>
-                <div className="grid lg:grid-cols-[1.3fr_1fr] gap-6 items-start">
-                  <NewsCalendar />
-                  <div className="space-y-6">
-                    {renderPending(pendingList, true)}
-                    {renderActive(activeList, true)}
-                  </div>
+                <EffectivenessPanel trades={cfdTrades} onNew={() => setAdminTab("cfd")} />
+                <div className="grid lg:grid-cols-2 gap-6 items-start">
+                  {renderPending(pendingList, true)}
+                  {renderActive(activeList, true)}
                 </div>
-                <ExitMetrics trades={cfdTrades} />
                 <section className="bx-card p-4 flex flex-wrap items-center gap-3">
                   <div className="text-xs uppercase tracking-[0.18em] bx-muted mr-auto">Herramientas de administración</div>
                   <button onClick={exportJson} className="bx-ghost">⬇ Exportar respaldo (JSON)</button>
                   <button onClick={() => fileRef.current?.click()} className="bx-ghost">⬆ Importar respaldo</button>
                   <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={importJson} />
                   <button
-                    onClick={() => { if (window.confirm(cloud ? "¿Eliminar TODAS las operaciones? También se borrarán de la nube y de todos tus dispositivos." : "¿Eliminar TODAS las operaciones (incluidas las de ejemplo)?")) setTrades([]); }}
+                    onClick={() => {
+                      if (!window.confirm("¿Eliminar TODAS las operaciones? También se borrarán de la nube y de todos tus dispositivos. Antes se descargará un respaldo.")) return;
+                      if (window.prompt("Escribe BORRAR para confirmar") !== "BORRAR") return;
+                      exportJson();
+                      setTrades([]);
+                    }}
                     className="bx-ghost danger"
                   >
                     Vaciar Track Record
