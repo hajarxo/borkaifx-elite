@@ -9001,5 +9001,50 @@
     "status": "TP",
     "pips": 30.2,
     "r": 1
+  },
+  {
+    "id": "jstfqrammxrltlmu",
+    "date": "2026-12-17",
+    "category": "CFD",
+    "sub": "Índices",
+    "broker": "",
+    "trader": "Daniela",
+    "asset": "NAS100",
+    "direction": "SELL",
+    "orderType": "NOW",
+    "entry1": 26778.73,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 26800.86,
+    "tps": [
+      26756.59,
+      26683.22
+    ],
+    "pipSize": 1,
+    "legs": {
+      "e1": {
+        "status": "TP",
+        "exit": 26683.22,
+        "pips": 95.5,
+        "tpIdx": 1,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "Index 📈\nPair: NAS100 📊\nSide: Short / Sell Now\nEntry: 26778.73\nTP: OPEN\nSL: 26800.86\nNote: past profits do not predict future profits\nRisk 0.5-1-2%\n\nTP1 26756.59 22pips ✅\nTP2 26683.22 96pips ✅\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "TP",
+    "pips": 95.5,
+    "r": 4.32
   }
 ]
