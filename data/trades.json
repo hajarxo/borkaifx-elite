@@ -8956,5 +8956,50 @@
     "status": "SL",
     "pips": -25,
     "r": -1
+  },
+  {
+    "id": "yc5pa70rmxqan04w",
+    "date": "2026-12-16",
+    "category": "CFD",
+    "sub": "Forex",
+    "broker": "",
+    "trader": "Daniela",
+    "asset": "AUDUSD",
+    "direction": "BUY",
+    "orderType": "STOP",
+    "entry1": 0.6407,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 0.63768,
+    "tps": [
+      0.64372,
+      0.64899
+    ],
+    "pipSize": 0.0001,
+    "legs": {
+      "e1": {
+        "status": "TP",
+        "exit": 0.64372,
+        "pips": 30.2,
+        "tpIdx": 0,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "Forex 💱\nPair: AUDUSD 📊\nSide: Long / Buy Stop\nEntry: 0.6407\nTP: OPEN\nSL: 0.63768\nNote: past profits do not predict future profits\nRisk 0.5-1-2%\n\nTP1 0.64372 30pips ✅\nTP2 0.64899 83pips ✅\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "TP",
+    "pips": 30.2,
+    "r": 1
   }
 ]
