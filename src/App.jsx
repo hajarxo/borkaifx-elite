@@ -434,6 +434,11 @@ const localDate = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+// Fecha operativa en horario de Nueva York (sesiones de los canales VIP)
+const nyDate = () => {
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
+  catch (e) { return localDate(); }
+};
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MONTHS_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const monthLabel = (ym) => { const [y, m] = ym.split("-"); return `${MONTHS_ES[Number(m) - 1]} ${y}`; };
@@ -804,6 +809,12 @@ const hitMax = (t) => {
 };
 // Cómo terminó una operación cerrada, para el reporte: MANUAL | OPEN (TP abierto, dejada correr) | TP | BE | SL
 const isRun = (L) => L.status === "TP" && L.exit === "OPEN";
+// BE manda sobre el signo: si una entrada cerró en BE (y ninguna cerró en TP), la señal
+// cuenta como BE aunque los parciales dejen profit. Misma regla en diario, semanal y mensual.
+const closedInBE = (t) => {
+  const ls = legKeys(t).map((k) => legOf(t, k));
+  return ls.some((L) => L.status === "BE") && !ls.some((L) => L.status === "TP");
+};
 const outcomeOf = (t) => {
   if (t.discarded || !isClosed(t)) return null;
   const ls = legKeys(t).map((k) => legOf(t, k));
@@ -1069,7 +1080,9 @@ function emptyForm(category, sub, broker) {
   const cat = category || "CFD";
   return {
     id: null,
-    date: localDate(),
+    date: nyDate(),
+    activatedDate: "",
+    closedDate: "",
     category: cat,
     sub: cat === "CFD" ? sub || "Forex" : "",
     broker: cat === "SINTETICO" ? broker || "WELTRADE" : "",
@@ -1132,7 +1145,7 @@ function TradeForm({ initial, onCancel, onSave }) {
   const submit = (e) => {
     e.preventDefault();
     if (!f.asset.trim()) return setErr("El activo es obligatorio.");
-    if (!f.date) return setErr("La fecha es obligatoria.");
+    if (!f.date) return setErr("La fecha de envío es obligatoria.");
     const e1 = num(f.entry1);
     if (e1 === null) return setErr("Entry 1 es obligatoria.");
     const single = f.category === "SINTETICO" && !legacyE2;
@@ -1140,6 +1153,8 @@ function TradeForm({ initial, onCancel, onSave }) {
     const draft = ({
       id: f.id || uid(),
       date: f.date,
+      activatedDate: f.activatedDate || "",
+      closedDate: f.closedDate || "",
       category: f.category,
       sub: f.category === "CFD" ? f.sub : "",
       broker: f.category === "SINTETICO" ? f.broker : "",
@@ -1187,8 +1202,14 @@ function TradeForm({ initial, onCancel, onSave }) {
         )}
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Field label="Fecha">
+          <Field label="Fecha de envío">
             <input type="date" className="bx-input" value={f.date} onChange={(e) => set("date", e.target.value)} />
+          </Field>
+          <Field label="Fecha de activación">
+            <input type="date" className="bx-input" value={f.activatedDate || ""} onChange={(e) => set("activatedDate", e.target.value)} />
+          </Field>
+          <Field label="Fecha de cierre">
+            <input type="date" className="bx-input" value={f.closedDate || ""} onChange={(e) => set("closedDate", e.target.value)} />
           </Field>
           <Field label="Categoría">
             <select
@@ -1524,7 +1545,9 @@ function DetailModal({ t, onClose, isAdmin, onUpdate }) {
   const keys = legKeys(t);
   const hasRes = legResults(t).length > 0;
   const rows = [
-    ["Fecha", fmtDate(t.date)],
+    ["Fecha de envío", fmtDate(t.date)],
+    ...(t.activatedDate ? [["Fecha de activación", fmtDate(t.activatedDate)]] : []),
+    ...(t.closedDate ? [["Fecha de cierre", fmtDate(t.closedDate)]] : []),
     ["Mercado", where],
     ...(t.category === "CFD" && t.trader ? [["Trader", t.trader]] : []),
     ["Entry 1", t.entry1 === "" ? "—" : t.entry1],
@@ -1641,12 +1664,36 @@ const addDays = (ymd, n) => {
 const DAYS_ES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const dayName = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return DAYS_ES[new Date(y, m - 1, d).getDay()]; };
 
-// Fecha efectiva: en CFDs la apertura del domingo cuenta como lunes. Sintéticos conservan su fecha.
-const tdate = (t) => {
-  const d = t.date || "";
-  if (t.category !== "CFD" || d.length < 10) return d;
+// Tres fechas por señal: envío (date), activación (activatedDate) y cierre (closedDate).
+// Las históricas sin fechas nuevas usan su fecha de siempre como respaldo y no se mueven.
+const sentDate = (t) => t.date || "";
+const activatedDate = (t) => t.activatedDate || t.date || "";
+const closedDate = (t) => t.closedDate || t.date || "";
+const effDate = (t, d) => {
+  // En CFDs la apertura del domingo cuenta como lunes. Sintéticos conservan su fecha.
+  if (t.category !== "CFD" || !d || d.length < 10) return d || "";
   const [y, m, dd] = d.split("-").map(Number);
   return new Date(y, m - 1, dd).getDay() === 0 ? addDays(d, 1) : d;
+};
+// Fecha de atribución: cerradas por cierre, activas por activación, pendientes/descartadas por envío
+const tdate = (t) => effDate(t, t.discarded || t.status === "Descartada" || t.status === "Pendiente" ? sentDate(t) : isClosed(t) ? closedDate(t) : activatedDate(t));
+const inDateRange = (t, from, to) => [sentDate(t), t.activatedDate, t.closedDate].some((d) => d && effDate(t, d) >= from && effDate(t, d) <= to);
+const journeyDates = (t, asOf) => {
+  const show = (d) => d && (!asOf || effDate(t, d) <= asOf);
+  const parts = [];
+  if (show(t.activatedDate) && t.activatedDate !== t.date) parts.push(`Enviada ${fmtDate(t.date)} · Activada ${fmtDate(t.activatedDate)}`);
+  if (show(t.closedDate) && t.closedDate !== t.date && t.closedDate !== t.activatedDate) parts.push(parts.length ? `Cerrada ${fmtDate(t.closedDate)}` : `Enviada ${fmtDate(t.date)} · Cerrada ${fmtDate(t.closedDate)}`);
+  return parts.join(" · ");
+};
+// Al activarse o cerrarse se sella la fecha (NY) si aún no tiene; editable después en el formulario
+const stampDates = (prev, next) => {
+  const out = { ...next };
+  const legs = legKeys(out).map((k) => legOf(out, k));
+  const wasPending = !prev || prev.status === "Pendiente";
+  if (wasPending && legs.some((L) => L.status && L.status !== "Pendiente") && !out.activatedDate) out.activatedDate = nyDate();
+  if (isClosed(out) && !out.closedDate) out.closedDate = nyDate();
+  if (!isClosed(out) && prev && isClosed(prev)) out.closedDate = "";
+  return out;
 };
 const weekRange = (ymd) => {
   const [y, m, d] = ymd.split("-").map(Number);
@@ -1803,26 +1850,35 @@ function buildReport(trades, mode, ref, scope) {
   } else {
     title = `RESUMEN DIARIO · ${DAYS_ES[new Date(y, m - 1, d).getDay()]} ${fmtDate(ref)}`;
   }
-  const list = trades
-    .filter((t) => tdate(t) >= from && tdate(t) <= to)
-    .filter((t) => scope === "ALL" || (scope === "CFD" ? t.category === "CFD" : scope === "DERIV" ? t.category === "SINTETICO" && t.broker !== "WELTRADE" : t.category === "SINTETICO" && t.broker === "WELTRADE"))
-    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const inScope = (t) => scope === "ALL" || (scope === "CFD" ? t.category === "CFD" : scope === "DERIV" ? t.category === "SINTETICO" && t.broker !== "WELTRADE" : t.category === "SINTETICO" && t.broker === "WELTRADE");
+  const scoped = trades.filter(inScope);
+  const inR = (d, t) => d && effDate(t, d) >= from && effDate(t, d) <= to;
+  // Cada conteo usa su fecha: enviadas por envío, activadas por activación, cerradas por cierre
+  const sentList = scoped.filter((t) => inR(sentDate(t), t));
+  const actList = scoped.filter((t) => !t.discarded && t.status !== "Pendiente" && inR(activatedDate(t), t));
+  const closedInRange = scoped.filter((t) => isClosed(t) && inR(closedDate(t), t));
+  const list = scoped
+    .filter((t) => inR(sentDate(t), t) || (isClosed(t) && inR(closedDate(t), t)))
+    .sort((a, b) => (tdate(a) < tdate(b) ? -1 : tdate(a) > tdate(b) ? 1 : 0));
 
   const stat = (t) => (t.status === "Descartada" || t.discarded ? "DESCARTADA" : t.status === "Abierta" ? "ACTIVA" : t.status === "Pendiente" ? "PENDIENTE" : t.status);
-  const cnt = (k) => list.filter((t) => stat(t) === k).length;
-  const tp = cnt("TP"), sl = cnt("SL"), be = cnt("BE"), dis = cnt("DESCARTADA"), open = cnt("ACTIVA"), pend = cnt("PENDIENTE");
+  const cntClosed = (k) => closedInRange.filter((t) => stat(t) === k).length;
+  const tp = cntClosed("TP"), sl = cntClosed("SL"), be = cntClosed("BE");
+  const dis = sentList.filter((t) => t.discarded || t.status === "Descartada").length;
+  const open = scoped.filter((t) => !t.discarded && effDate(t, activatedDate(t)) <= to && (t.status === "Abierta" || (isClosed(t) && effDate(t, closedDate(t)) > to)) && effDate(t, sentDate(t)) <= to && (inR(activatedDate(t), t) || inR(sentDate(t), t))).length;
+  const pend = sentList.filter((t) => !t.discarded && (t.status === "Pendiente" || effDate(t, activatedDate(t)) > to)).length;
   const dec = tp + sl;
   const wr = dec ? Math.round((tp / dec) * 100) : 0;
 
   // Operaciones cerradas = TP + SL + BE (se excluyen activas, pendientes y descartadas)
-  const closed = list.filter((t) => ["TP", "SL", "BE"].includes(stat(t)));
+  const closed = closedInRange;
   const profitable = closed.filter((t) => (Number(t.pips) || 0) > 0).length;
   const pctProf = closed.length ? Math.round((profitable / closed.length) * 100) : null;
   const pctBE = closed.length ? Math.round((be / closed.length) * 100) : null;
 
-  // Entradas enviadas / activadas (activada = ya entró al mercado: cualquier estado salvo Pendiente y Descartada)
-  const scored = list.filter((t) => !t.discarded && t.status !== "Pendiente");
-  const activated = scored.length;
+  // Activadas en el período (por fecha de activación); el embudo TP sigue a las cerradas del período
+  const scored = closed;
+  const activated = actList.length;
 
   // Objetivos alcanzados: una operación cuenta UNA vez por nivel (llegar a TP2 implica haber pasado TP1)
   const maxLv = Math.max(3, ...scored.map((t) => (t.tps || []).length));
@@ -1842,11 +1898,10 @@ function buildReport(trades, mode, ref, scope) {
   // Resultado neto por unidad (pips = CFDs/DERIV · puntos = WELTRADE)
   const U = {};
   const ub = (u) => (U[u] = U[u] || { net: 0, closedSum: 0, closedN: 0 });
-  list.forEach((t) => {
-    if (t.discarded) return;
+  closed.forEach((t) => {
     const u = unitWord(t);
     if (legResults(t).length) ub(u).net += Number(t.pips) || 0;
-    if (["TP", "SL", "BE"].includes(t.status)) { ub(u).closedSum += Number(t.pips) || 0; ub(u).closedN += 1; }
+    ub(u).closedSum += Number(t.pips) || 0; ub(u).closedN += 1;
   });
   const uKeys = Object.keys(U);
   const perUnit = (fn) => (uKeys.length ? uKeys.map((u) => fn(U[u], u)).join("  |  ") : "0");
@@ -1919,8 +1974,13 @@ function buildReport(trades, mode, ref, scope) {
     const blocks = list.map((t) => {
       const action = `${t.direction}${t.orderType ? " " + t.orderType : ""}`;
       const B = [`${t.asset} ${action} ${t.entry1}${hasE2(t) ? " " + t.entry2 : ""}`];
+      const jd = journeyDates(t, to);
+      if (jd) B.push(jd);
       if (t.discarded) { B.push("", "descartada (no se activó)"); return B.join("\n"); }
-      if (stat(t) === "PENDIENTE") { B.push("", "pendiente, aún sin activar"); return B.join("\n"); }
+      // Si cierra después del período, en este resumen aún no es resultado: pendiente o activa
+      const notYetClosed = isClosed(t) && effDate(t, closedDate(t)) > to;
+      if (stat(t) === "PENDIENTE" || (notYetClosed && effDate(t, activatedDate(t)) > to)) { B.push("", "pendiente, aún sin activar"); return B.join("\n"); }
+      if (notYetClosed) { B.push("", "sigue activa"); return B.join("\n"); }
       const keys = legKeys(t);
       if (hasE2(t) && keys.length === 1) {
         const only = keys[0] === "e1" ? t.entry1 : t.entry2;
@@ -1935,8 +1995,8 @@ function buildReport(trades, mode, ref, scope) {
     if (!list.length) D.push("Sin operaciones en este día.");
     else D.push(blocks.join("\n\n"));
     D.push("", "RESUMEN DEL DÍA");
-    D.push(`• Entradas enviadas: ${list.length}`);
-    D.push(`• Entradas activadas: ${activated} de ${list.length}`);
+    D.push(`• Entradas enviadas: ${sentList.length}`);
+    D.push(`• Entradas activadas: ${activated}`);
     D.push(`• Sin activar (pendientes): ${pend}`);
     D.push(`• Descartadas: ${dis}`);
     if (open) D.push(`• Aún en curso: ${open}`);
@@ -1955,8 +2015,8 @@ function buildReport(trades, mode, ref, scope) {
   L.push(`Mercado: ${scopeName}`);
   L.push("");
   L.push("RESUMEN DE ENTRADAS");
-  L.push(`• Total de entradas enviadas: ${list.length}`);
-  L.push(`• Entradas activadas: ${activated} de ${list.length}`);
+  L.push(`• Total de entradas enviadas: ${sentList.length}`);
+  L.push(`• Entradas activadas: ${activated}`);
   L.push(`• Pendientes (sin activar): ${pend}  |  Descartadas: ${dis}`);
   if (open) L.push(`• Aún en curso (activas sin cerrar): ${open}`);
   L.push("");
@@ -1989,7 +2049,7 @@ function buildReport(trades, mode, ref, scope) {
     const o = outcomeOf(t);
     const hm = hitMax(t);
     const label = o === "MANUAL" ? "Cierre manual" : o === "OPEN" ? "TP open (dejada correr)" : o === "TP" && hm >= 0 ? `TP${hm + 1}` : st;
-    L.push(`${i + 1}. ${t.asset} | ${t.direction} | ${fmtDate(t.date)}`);
+    L.push(`${i + 1}. ${t.asset} | ${t.direction} | Enviada ${fmtDate(t.date)}${journeyDates(t, to) ? " | " + journeyDates(t, to) : ""}`);
     L.push(`   • Estado final: ${label}`);
     if (hm >= 0) L.push(`   • Objetivo máximo alcanzado: TP${hm + 1}`);
     if (has) L.push(`   • Resultado neto final: ${fmtP(t.pips)} ${u}`);
@@ -2015,7 +2075,7 @@ function ReportModal({ trades, onClose, defaultScope }) {
   const [text, setText] = useState(rep.text);
   useEffect(() => { setText(rep.text); setCopied(false); }, [rep.text]);
   const taRef = useRef(null);
-  const marked = useMemo(() => new Set(trades.map((t) => t.date)), [trades]);
+  const marked = useMemo(() => new Set(trades.flatMap((t) => [t.date, t.activatedDate, t.closedDate].filter(Boolean))), [trades]);
   const range = mode === "daily" ? { from: refEff, to: refEff } : mode === "weekly" ? weekRange(refEff) : monthRange(refEff.slice(0, 7));
   const rangeLabel = range.from === range.to ? fmtDate(range.from) : `${fmtDate(range.from)} al ${fmtDate(range.to)}`;
 
@@ -2097,7 +2157,7 @@ function buildRecap(trades, mode, ref, scope) {
     tot[U] = round1((tot[U] || 0) + p);
     const dir = t.direction === "SELL" ? "Venta" : "Compra";
     let res;
-    if (t.status === "BE" && p === 0) { be++; res = hitMax(t) >= 0 ? `BE (tocó TP${hitMax(t) + 1})` : "BE"; }
+    if (closedInBE(t)) { be++; res = `BE${hitMax(t) >= 0 ? ` (tocó TP${hitMax(t) + 1})` : ""}${p > 0 ? ` · +${nfmt(p)} ${U} asegurados` : ""}`; }
     else if (p > 0) { wins++; res = `+${nfmt(p)} ${U} ✅`; }
     else if (p < 0) { losses++; res = `-${nfmt(p)} ${U}`; }
     else if (t.status === "SL") { losses++; res = "SL HIT"; }
@@ -2128,7 +2188,8 @@ function recapData(trades, mode, ref, scope) {
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
     .map((t) => {
       const p = Number(t.pips) || 0;
-      return { date: tdate(t), p, r: Number(t.r) || 0, dir: t.direction === "SELL" ? "Venta" : "Compra", unit: unitWord(t), win: p > 0, loss: p < 0 || (t.status === "SL" && p === 0) };
+      const be = closedInBE(t);
+      return { date: tdate(t), p, r: Number(t.r) || 0, dir: t.direction === "SELL" ? "Venta" : "Compra", unit: unitWord(t), be, win: !be && p > 0, loss: !be && (p < 0 || (t.status === "SL" && p === 0)) };
     });
   const units = Array.from(new Set(list.map((x) => x.unit)));
   return { rg, list, units };
@@ -2167,10 +2228,11 @@ async function drawRecapImage(trades, mode, ref, scope, bg) {
   const F = (wt, sz) => `${wt} ${sz}px Inter, "Segoe UI", Arial, sans-serif`;
   const T = (s, px, py, o = {}) => { x.font = F(o.w || 400, o.s || 30); x.fillStyle = o.c || INK; x.textAlign = o.a || "left"; x.textBaseline = "alphabetic"; x.fillText(s, px, py); return x.measureText(s).width; };
   const fitS = (txt, wt, size, maxW) => { let z = size; x.font = F(wt, z); while (z > 40 && x.measureText(txt).width > maxW) { z -= 4; x.font = F(wt, z); } return z; };
+  const fitSmall = (txt, wt, size, maxW) => { let z = size; x.font = F(wt, z); while (z > 18 && x.measureText(txt).width > maxW) { z -= 2; x.font = F(wt, z); } return z; };
   await drawRecapBg(x, W, H, bg);
   const uName = units.length === 1 && units[0] === "puntos" ? "puntos" : "pips";
   const total = round1(list.reduce((a, t) => a + t.p, 0));
-  const wins = list.filter((t) => t.win).length, losses = list.filter((t) => t.loss).length;
+  const wins = list.filter((t) => t.win).length, losses = list.filter((t) => t.loss).length, bes = list.filter((t) => t.be).length;
   const dec = wins + losses;
   const netR = Math.round(list.reduce((a, t) => a + t.r, 0) * 100) / 100;
   const sg = (v) => (v > 0 ? "+" : v < 0 ? "-" : "");
@@ -2211,7 +2273,8 @@ async function drawRecapImage(trades, mode, ref, scope, bg) {
     T(uName, M + tw + 20, 990, { s: 48, w: 700 });
     const cols = [M, 368, 656];
     T(`${dec ? Math.round((wins / dec) * 100) : 0}%`, cols[0], 1130, { s: 46, w: 700 }); T("Efectividad", cols[0], 1170, { s: 28, c: MUTED });
-    T(`${wins}G // ${losses}P`, cols[1], 1130, { s: 46, w: 700 }); T(`${list.length} operaciones`, cols[1], 1170, { s: 28, c: MUTED });
+    const gpTxt = `${wins}G // ${losses}P${bes ? ` // ${bes}BE` : ""}`;
+    T(gpTxt, cols[1], 1130, { s: fitSmall(gpTxt, 700, 46, 272), w: 700 }); T(`${list.length} operaciones`, cols[1], 1170, { s: 28, c: MUTED });
     T(`${sg(netR)}${Math.abs(netR).toFixed(2)}R`, cols[2], 1130, { s: 46, w: 700 }); T("R neto", cols[2], 1170, { s: 28, c: MUTED });
   } else {
     T("PRECISION ZONE · Rendimiento VIP", M, 112, { s: 31, c: ACCENT_HEX, w: 600 });
@@ -2233,9 +2296,11 @@ async function drawRecapImage(trades, mode, ref, scope, bg) {
     days.forEach((dd, i) => {
       const yb = top + (i + 1) * rowH, ym = top + i * rowH + rowH / 2 + 12;
       const dp = round1(dd.ts.reduce((a, t) => a + t.p, 0));
-      const dw = dd.ts.filter((t) => t.win).length, dl = dd.ts.filter((t) => t.loss).length;
+      const dw = dd.ts.filter((t) => t.win).length, dl = dd.ts.filter((t) => t.loss).length, db = dd.ts.filter((t) => t.be).length;
+      const dParts = [dw && `${dw} ${dw === 1 ? "ganada" : "ganadas"}`, dl && `${dl} ${dl === 1 ? "perdida" : "perdidas"}`, db && `${db} en BE`].filter(Boolean);
       T(ES_DAYS[dd.dow], M, ym, { s: 38, w: 500 });
-      T(dd.ts.length ? `${dw} ${dw === 1 ? "ganada" : "ganadas"} // ${dl} ${dl === 1 ? "perdida" : "perdidas"}` : "Sin operaciones", 392, ym - 2, { s: 28, c: MUTED });
+      const dTxt2 = dd.ts.length ? (dParts.length ? dParts.join(" // ") : `${dd.ts.length} operaciones`) : "Sin operaciones";
+      T(dTxt2, 392, ym - 2, { s: fitSmall(dTxt2, 400, 28, 360), c: MUTED });
       T(dd.ts.length ? `${sg(dp)}${num2(dp)} ${uName}` : "—", W - M, ym, { s: 36, w: 700, c: dd.ts.length ? col(dp) : MUTED, a: "right" });
       x.beginPath(); x.moveTo(M, yb); x.lineTo(W - M, yb); x.stroke();
     });
@@ -2246,7 +2311,8 @@ async function drawRecapImage(trades, mode, ref, scope, bg) {
     const wS = fitS(wTxt, 800, 104, W - 2 * M - 190);
     const tw = T(wTxt, M, by + 190, { s: wS, w: 800, c: col(total) });
     T(uName, M + tw + 16, by + 190, { s: Math.round(wS * 0.42), w: 700, c: col(total) });
-    T(`${wins} ${wins === 1 ? "ganada" : "ganadas"} // ${losses} ${losses === 1 ? "perdida" : "perdidas"}`, M, by + 262, { s: 36, w: 500 });
+    const totLine = [`${wins} ${wins === 1 ? "ganada" : "ganadas"}`, `${losses} ${losses === 1 ? "perdida" : "perdidas"}`, bes && `${bes} en BE`].filter(Boolean).join(" // ");
+    T(totLine, M, by + 262, { s: fitSmall(totLine, 500, 36, 470), w: 500 });
     T(`${dec ? (Math.round((wins / dec) * 10000) / 100).toFixed(2) : "0.00"}% de efectividad`, W - M, by + 262, { s: 36, w: 500, a: "right" });
     if (uName === "pips") {
       const gy = by + 345;
@@ -2272,6 +2338,7 @@ const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.on
 const EN_MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 function monthlyData(trades, ref, scope) {
   const rg = monthRange(ref.slice(0, 7));
+  const sentCountAll = trades.filter((t) => effDate(t, sentDate(t)) >= rg.from && effDate(t, sentDate(t)) <= rg.to);
   const sent = trades
     .filter((t) => tdate(t) >= rg.from && tdate(t) <= rg.to && t.status !== "Pendiente")
     .filter((t) => scope === "ALL" || (scope === "CFD" ? t.category === "CFD" : scope === "DERIV" ? t.category === "SINTETICO" && t.broker !== "WELTRADE" : t.category === "SINTETICO" && t.broker === "WELTRADE"))
@@ -2282,13 +2349,12 @@ function monthlyData(trades, ref, scope) {
     if (t.discarded || t.status === "Descartada") tiles.push({ d, k: "dis", p: 0 });
     else if (isClosed(t)) {
       // BE se muestra como BE aunque los parciales dejen profit: manda cómo cerró la entrada, no el signo
-      const legs = legKeys(t).map((k) => legOf(t, k));
-      const closedBE = legs.some((L) => L.status === "BE") && !legs.some((L) => L.status === "TP");
+      const closedBE = closedInBE(t);
       tiles.push({ d, k: closedBE ? "be" : p > 0 ? "win" : p < 0 || (t.status === "SL" && p === 0) ? "loss" : "be", p, unit: unitWord(t) });
     }
   });
   const units = Array.from(new Set(tiles.filter((x) => x.unit).map((x) => x.unit)));
-  return { rg, sentCount: sent.length, tiles, units };
+  return { rg, sentCount: sentCountAll.length, tiles, units };
 }
 async function drawMonthlyImage(trades, ref, scope, bg) {
   const { tiles, units, sentCount } = monthlyData(trades, ref, scope);
@@ -2541,6 +2607,91 @@ function SynthCalc({ broker }) {
   );
 }
 
+/* ----------------------------- Publicaciones separadas: resultado y acceso VIP -----------------------------
+   Dos textos independientes: el resultado no lleva CTA de acceso y el acceso no usa resultados. */
+function buildResultPost(trades, day) {
+  const closed = trades
+    .filter((t) => t.category === "CFD" && isClosed(t) && effDate(t, closedDate(t)) === day)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.asset < b.asset ? -1 : 1));
+  const dayLabel = `${dayName(day).toLowerCase()} ${Number(day.slice(8, 10))}`;
+  const head = ["🏆 RESULTADO VIP DE HOY", ""];
+  if (!closed.length) {
+    return [...head, `Hoy ${dayLabel} no se cerró ninguna entrada del VIP.`, "", "Sin maquillar: cuando no hay resultado, también se dice.", "", "Puedes verificar el historial completo aquí:", "https://precisionzone.vercel.app/monthlytrackrecord", "", "Resultados pasados no garantizan resultados futuros. Contenido educativo, no es consejo de inversión."].join("\n");
+  }
+  const outcomeLine = (t) => {
+    const p = Number(t.pips) || 0;
+    const U = unitWord(t);
+    const hm = hitMax(t);
+    if (closedInBE(t)) return `✅ ${hm >= 0 ? `TP${hm + 1} alcanzado y resto cerrado en BE` : "Cerrada en BE"}${p > 0 ? `: +${nfmt(p)} ${U} asegurados` : ""}`;
+    if (outcomeOf(t) === "MANUAL") return `${p >= 0 ? "✅" : "➖"} Cierre manual: ${fmtP(p)} ${U}`;
+    if (t.status === "SL") return `❌ SL alcanzado: ${fmtP(p)} ${U}`;
+    return `✅ ${hm >= 0 ? `TP${hm + 1} alcanzado` : "Cerrada en profit"}: ${fmtP(p)} ${U}`;
+  };
+  const block = (t) => {
+    const action = `${t.direction}${t.orderType ? " " + t.orderType : ""}`;
+    const L = [`📍 ${t.asset} ${action} ${t.entry1}${hasE2(t) ? " " + t.entry2 : ""}`];
+    if (t.date !== day) L.push(`🗓 Enviada el ${dayName(t.date).toLowerCase()} ${Number(t.date.slice(8, 10))}`);
+    if (t.activatedDate && t.activatedDate !== t.date) L.push(`⚡️ Activada ${t.activatedDate === day ? "hoy" : "el"} ${dayName(t.activatedDate).toLowerCase()} ${Number(t.activatedDate.slice(8, 10))}`);
+    if (hasE2(t) && legKeys(t).length === 1) L.push(`Se activó una sola entrada: ${legKeys(t)[0] === "e1" ? t.entry1 : t.entry2}`);
+    L.push(outcomeLine(t));
+    return L.join("\n");
+  };
+  const net = round1(closed.reduce((a, t) => a + (Number(t.pips) || 0), 0));
+  const L = [...head];
+  if (closed.length === 1) L.push("Esta entrada no se persiguió. Se esperó.", "");
+  L.push(closed.map(block).join("\n\n"), "");
+  if (closed.length > 1) L.push(`Resultado neto del día: ${fmtP(net)} pips/puntos entre ${closed.length} entradas cerradas.`, "");
+  L.push("En Precision Zone no operamos por ansiedad ni entramos donde sea. Marcamos la zona, dejamos el plan y esperamos que el precio venga a nosotros.", "", "Puedes verificarlo en el track record:", "https://precisionzone.vercel.app/monthlytrackrecord", "", "Resultados pasados no garantizan resultados futuros. Contenido educativo, no es consejo de inversión.");
+  return L.join("\n");
+}
+const VIP_ACCESS_POST = [
+  "🎯 ACCESO VIP PRECISION ZONE",
+  "",
+  "Entradas de oro, NAS100 y divisas con gestión y seguimiento en horario de Nueva York. No es solo la señal: es el plan completo, desde la zona hasta el cierre.",
+  "",
+  "Tienes dos formas de entrar:",
+  "✅ Gratis con un bróker asociado y depósito mínimo de $300.",
+  "✅ Opción paga: $30/mes.",
+  "",
+  "Escríbeme “VIP” y dime tu país, y te paso los pasos según tu caso.",
+  "",
+  "Contenido educativo, no es consejo de inversión. Operar productos apalancados implica un alto riesgo para tu capital.",
+].join("\n");
+function PublicationsPanel({ trades }) {
+  const [day, setDay] = useState(nyDate());
+  const [copied, setCopied] = useState("");
+  const resultPost = useMemo(() => buildResultPost(trades, day), [trades, day]);
+  const [resultText, setResultText] = useState(resultPost);
+  const [vipText, setVipText] = useState(VIP_ACCESS_POST);
+  useEffect(() => { setResultText(resultPost); }, [resultPost]);
+  const copy = async (key, text) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 2200); } catch (e) {}
+  };
+  const box = (key, title, sub, value, setValue) => (
+    <div className="rounded-xl p-3" style={{ background: "rgba(var(--fg),.03)", border: "1px solid rgba(var(--fg),.09)" }}>
+      <div className="text-sm font-extrabold text-white">{title}</div>
+      <div className="text-[11px] bx-muted mt-0.5">{sub}</div>
+      <textarea rows={13} className="bx-input mt-3 font-mono text-xs leading-relaxed" value={value} onChange={(e) => setValue(e.target.value)} aria-label={title} data-testid={`pub-${key}`} />
+      <button type="button" onClick={() => copy(key, value)} className="bx-btn mt-3">{copied === key ? "✓ ¡Copiada!" : "Copiar publicación"}</button>
+    </div>
+  );
+  return (
+    <section className="bx-card p-4 md:p-5" data-testid="publications-panel">
+      <div className="text-xs uppercase tracking-[0.18em] bx-accent font-bold">Publicaciones · resultado y acceso, por separado</div>
+      <div className="text-xs bx-muted mt-1">La de resultado usa las entradas cerradas del día elegido (por fecha de cierre) y no lleva CTA. La de acceso VIP va en otra publicación.</div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <label className="text-sm bx-muted">Día del resultado</label>
+        <input type="date" className="bx-input" style={{ width: 180 }} value={day} onChange={(e) => setDay(e.target.value)} data-testid="pub-day" />
+        <span className="text-xs bx-muted">{dayName(day)} {fmtDate(day)} · horario de Nueva York</span>
+      </div>
+      <div className="mt-4 grid lg:grid-cols-2 gap-4">
+        {box("result", "1 · Publicación de resultado", "Datos reales del día, con fechas de envío/activación si difieren. Sin CTA de acceso.", resultText, setResultText)}
+        {box("vip", "2 · Publicación de acceso VIP", "CTA separado: gratis con bróker asociado o $30/mes. Sin resultados.", vipText, setVipText)}
+      </div>
+    </section>
+  );
+}
+
 function RecapPanel({ trades, defaultScope }) {
   const [mode, setMode] = useState("weekly");
   const [ref, setRef] = useState(localDate());
@@ -2581,7 +2732,7 @@ function RecapPanel({ trades, defaultScope }) {
   const [text, setText] = useState(rep.text);
   useEffect(() => { setText(rep.text); setCopied(false); }, [rep.text]);
   const taRef = useRef(null);
-  const marked = useMemo(() => new Set(trades.map((t) => tdate(t))), [trades]);
+  const marked = useMemo(() => new Set(trades.flatMap((t) => [t.date, t.activatedDate, t.closedDate].filter(Boolean).map((d) => effDate(t, d)))), [trades]);
   const range = mode === "custom" ? customRg(ref) : mode === "daily" ? { from: ref, to: ref } : mode === "weekly" ? weekRange(ref) : monthRange(ref.slice(0, 7));
   const rangeLabel = range.from === range.to ? fmtDate(range.from) : `${fmtDate(range.from)} al ${fmtDate(range.to)}`;
   const nav = (n) => { const v = shiftYM(ym, n); setYm(v); if (mode === "monthly") setRef(`${v}-01`); };
@@ -3356,7 +3507,7 @@ function SignalModal({ t, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={onClose} data-testid="signal-modal">
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl p-5" role="dialog" aria-label="Señal original" style={{ background: "rgba(var(--fg),.03)", border: `1px solid ${ACCENT}`, boxShadow: "0 20px 60px rgba(0,0,0,.7)" }}>
         <div className="flex items-center justify-between gap-2">
-          <div className="text-[11px] tracking-[0.25em] font-bold bx-accent">SEÑAL ORIGINAL · {fmtDate(t.date)}</div>
+          <div className="text-[11px] tracking-[0.25em] font-bold bx-accent">SEÑAL ORIGINAL · ENVIADA {fmtDate(t.date)}{journeyDates(t) ? ` · ${journeyDates(t).toUpperCase()}` : ""}</div>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="bx-ghost" style={{ padding: ".25rem .6rem" }}>✕</button>
         </div>
         <pre className="mt-4 rounded-xl p-4 text-sm leading-relaxed whitespace-pre-wrap break-words" style={{ background: "rgba(var(--fg),.03)", border: "1px solid rgba(var(--fg),.09)", color: "var(--cardink)", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" }}>{buildSignalText(t)}</pre>
@@ -3438,7 +3589,7 @@ const SHOW_YEAR_CALENDAR = false;
 function CalendarView({ trades: allTrades, isAdmin, unit, onOpen }) {
   // Las órdenes pendientes (aún no activadas) no cuentan: solo se muestran entradas ejecutadas
   const trades = useMemo(() => allTrades.filter((t) => t.status !== "Pendiente"), [allTrades]);
-  const months = useMemo(() => Array.from(new Set(trades.map((t) => (t.date || "").slice(0, 7)).filter(Boolean))).sort().reverse(), [trades]);
+  const months = useMemo(() => Array.from(new Set(trades.map((t) => tdate(t).slice(0, 7)).filter(Boolean))).sort().reverse(), [trades]);
   const [ym, setYm] = useState(null);
   const [selDay, setSelDay] = useState(null);
   const [sigTrade, setSigTrade] = useState(null); // señal original abierta en ventana flotante
@@ -3506,17 +3657,17 @@ function CalendarView({ trades: allTrades, isAdmin, unit, onOpen }) {
   }, [cur, dim, byDay]);
 
   // Vista anual: todos los años con datos, meses Ene-Dic y total
-  const yearsAvail = useMemo(() => Array.from(new Set([curYM().slice(0, 4), ...trades.map((t) => (t.date || "").slice(0, 4)).filter(Boolean)])).sort().reverse(), [trades]);
+  const yearsAvail = useMemo(() => Array.from(new Set([curYM().slice(0, 4), ...trades.map((t) => tdate(t).slice(0, 4)).filter(Boolean)])).sort().reverse(), [trades]);
   const yearCur = yearSel || (yearsAvail.includes(String(y)) ? String(y) : yearsAvail[0]);
   const yearTable = useMemo(() => yearsAvail.map((yy) => {
     const monthsRow = Array.from({ length: 12 }, (_, i) => {
       const key = `${yy}-${String(i + 1).padStart(2, "0")}`;
-      return { key, st: dayStats(trades.filter((t) => (t.date || "").startsWith(key))) };
+      return { key, st: dayStats(trades.filter((t) => tdate(t).startsWith(key))) };
     });
-    return { yy, monthsRow, tot: dayStats(trades.filter((t) => (t.date || "").startsWith(yy))) };
+    return { yy, monthsRow, tot: dayStats(trades.filter((t) => tdate(t).startsWith(yy))) };
   }), [trades, yearsAvail]);
   const isMonthSel = selDay === "__month__";
-  const dayList = isMonthSel ? [...monthTrades].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.asset < b.asset ? -1 : 1)) : selDay ? [...(byDay[selDay] || [])].sort((a, b) => (a.asset < b.asset ? -1 : 1)) : [];
+  const dayList = isMonthSel ? [...monthTrades].sort((a, b) => (tdate(a) < tdate(b) ? -1 : tdate(a) > tdate(b) ? 1 : a.asset < b.asset ? -1 : 1)) : selDay ? [...(byDay[selDay] || [])].sort((a, b) => (a.asset < b.asset ? -1 : 1)) : [];
   const dec = m.wins + m.losses;
   const pct = (n) => (m.executed ? Math.round((n / m.executed) * 100) : 0);
   const cols = {};
@@ -3696,8 +3847,8 @@ function CalendarView({ trades: allTrades, isAdmin, unit, onOpen }) {
               <div className="mt-2 space-y-2" data-testid="day-trades">
                 {dayList.map((t, i) => (
                   <React.Fragment key={t.id}>
-                    {isMonthSel && (i === 0 || dayList[i - 1].date !== t.date) && (
-                      <div className="pt-2 text-[11px] uppercase tracking-[0.18em] bx-accent font-bold">{dayName(t.date)} {fmtDate(t.date)}</div>
+                    {isMonthSel && (i === 0 || tdate(dayList[i - 1]) !== tdate(t)) && (
+                      <div className="pt-2 text-[11px] uppercase tracking-[0.18em] bx-accent font-bold">{dayName(tdate(t))} {fmtDate(tdate(t))}</div>
                     )}
                     <DayTradeCard t={t} onOpen={isAdmin ? onOpen : null} onSignal={setSigTrade} />
                   </React.Fragment>
@@ -3819,7 +3970,7 @@ function CalendarView({ trades: allTrades, isAdmin, unit, onOpen }) {
                   {t ? (
                     <>
                       <div className={`mt-1 text-xl font-black ${cls}`}>{fmtP(t.pips)}</div>
-                      <div className="text-xs bx-muted">{isAdmin ? `${t.asset} · ${t.direction} · ` : ""}{fmtDate(t.date)}</div>
+                      <div className="text-xs bx-muted">{isAdmin ? `${t.asset} · ${t.direction} · ` : ""}{fmtDate(tdate(t))}{journeyDates(t) ? ` · ${journeyDates(t)}` : ""}</div>
                     </>
                   ) : (
                     <div className="mt-2 text-sm bx-muted">{label === "Peor trade" && closedTrades.length ? "Sin pérdidas" : "—"}</div>
@@ -3914,7 +4065,7 @@ function MainStats({ trades, unit }) {
 /* ----------------------------- Evolución anual (mixto: barras por mes + línea acumulada) ----------------------------- */
 function AnnualEvolution({ trades, unit }) {
   const list = useMemo(() => trades.filter(isClosed), [trades]);
-  const years = useMemo(() => Array.from(new Set([curYM().slice(0, 4), ...list.map((t) => (t.date || "").slice(0, 4)).filter(Boolean)])).sort().reverse(), [list]);
+  const years = useMemo(() => Array.from(new Set([curYM().slice(0, 4), ...list.map((t) => tdate(t).slice(0, 4)).filter(Boolean)])).sort().reverse(), [list]);
   const [ySel, setYSel] = useState(null);
   const yy = ySel && years.includes(ySel) ? ySel : years[0];
   const unitL = unit.toLowerCase();
@@ -3925,7 +4076,7 @@ function AnnualEvolution({ trades, unit }) {
       const key = `${yy}-${String(i + 1).padStart(2, "0")}`;
       const base = { name: MONTHS_ES[i].slice(0, 3), full: `${MONTHS_ES[i]} ${yy}` };
       if (key > nowYM) return { ...base, month: null, equity: null, n: 0 };
-      const st = dayStats(list.filter((t) => (t.date || "").startsWith(key)));
+      const st = dayStats(list.filter((t) => tdate(t).startsWith(key)));
       acc = round1(acc + st.pips);
       return { ...base, month: st.pips, equity: acc, n: st.shown };
     });
@@ -4011,14 +4162,15 @@ function EffectivenessPanel({ trades, onNew }) {
   const today = localDate();
   const isGold = (t) => t.sub === "Oro/Metales" || /XAU|XAG|GOLD|SILVER/.test((t.asset || "").toUpperCase());
   const inChan = (t, c) => c === "all" || (c === "gold" ? isGold(t) : !isGold(t));
+  const inMode = (d, t) => mode === "all" || (d && inRange(effDate(t, d), mode, today));
   const stats = (list) => {
-    const sent = list.length;
-    const discarded = list.filter((t) => t.discarded || t.status === "Descartada").length;
-    const pending = list.filter((t) => !t.discarded && t.status === "Pendiente").length;
-    const active = list.filter((t) => !t.discarded && t.status === "Abierta").length;
-    const scored = list.filter((t) => !t.discarded && t.status !== "Pendiente");
-    const activated = scored.length;
-    const closedList = list.filter((t) => ["TP", "SL", "BE"].includes(t.status) && !t.discarded);
+    const sent = list.filter((t) => inMode(sentDate(t), t)).length;
+    const discarded = list.filter((t) => (t.discarded || t.status === "Descartada") && inMode(sentDate(t), t)).length;
+    const pending = list.filter((t) => !t.discarded && t.status === "Pendiente" && inMode(sentDate(t), t)).length;
+    const active = list.filter((t) => !t.discarded && t.status === "Abierta" && inMode(activatedDate(t), t)).length;
+    const activated = list.filter((t) => !t.discarded && t.status !== "Pendiente" && inMode(activatedDate(t), t)).length;
+    const closedList = list.filter((t) => ["TP", "SL", "BE"].includes(t.status) && !t.discarded && inMode(closedDate(t), t));
+    const scored = [...closedList, ...list.filter((t) => !t.discarded && t.status === "Abierta" && inMode(activatedDate(t), t))];
     const kinds = { TP: 0, OPEN: 0, MANUAL: 0, BE: 0, SL: 0 };
     closedList.forEach((t) => { const o = outcomeOf(t); if (o && kinds[o] !== undefined) kinds[o]++; });
     const maxLv = Math.max(3, ...scored.map((t) => (t.tps || []).length));
@@ -4027,10 +4179,7 @@ function EffectivenessPanel({ trades, onNew }) {
     const positive = closedList.filter((t) => (Number(t.pips) || 0) > 0).length;
     return { sent, discarded, pending, active, activated, closed: closedList.length, kinds, reach, slDirect, positive };
   };
-  const base = useMemo(
-    () => trades.filter((t) => mode === "all" || inRange(t.date, mode, today)),
-    [trades, mode, today]
-  );
+  const base = trades;
   const m = useMemo(() => stats(base.filter((t) => inChan(t, chan))), [base, chan]);
   const byChan = useMemo(() => ({ gold: stats(base.filter((t) => inChan(t, "gold"))), nasfx: stats(base.filter((t) => inChan(t, "nasfx"))) }), [base]);
   const pct = (n, d) => (d ? `${Math.round((n / d) * 100)}%` : "—");
@@ -4805,7 +4954,7 @@ export default function App() {
       }),
     [visible, tab, cfdSub, broker]
   );
-  const monthKeys = useMemo(() => Array.from(new Set(market.map((t) => (t.date || "").slice(0, 7)).filter(Boolean))).sort().reverse(), [market]);
+  const monthKeys = useMemo(() => Array.from(new Set(market.map((t) => tdate(t).slice(0, 7)).filter(Boolean))).sort().reverse(), [market]);
   const yearKeys = useMemo(() => Array.from(new Set(monthKeys.map((k) => k.slice(0, 4)))), [monthKeys]);
   const nowYM = curYM();
   const periodOptions = useMemo(
@@ -4819,7 +4968,7 @@ export default function App() {
   );
   const periodEff = periodOptions.some((o) => o.v === period) ? period : "cur";
   const periodLabel = periodEff === "cur" ? monthLabel(nowYM) : periodOptions.find((o) => o.v === periodEff)?.l || monthLabel(nowYM);
-  const scoped = useMemo(() => market.filter((t) => inPeriod(t.date, periodEff)), [market, periodEff]);
+  const scoped = useMemo(() => market.filter((t) => inPeriod(tdate(t), periodEff)), [market, periodEff]);
   // Meses navegables: el actual (aunque no tenga datos) y todos los que tengan operaciones
   const monthSeq = useMemo(() => Array.from(new Set([nowYM, ...monthKeys])).sort().reverse(), [monthKeys, nowYM]);
   // dir = 1 → mes anterior (más antiguo) · dir = -1 → mes siguiente (más reciente)
@@ -4835,7 +4984,7 @@ export default function App() {
   const scopeUnit = scopeUnits.length === 1 ? cap(scopeUnits[0]) : scopeUnits.length > 1 ? "Pips/Puntos" : tab === "SINTETICO" ? "Puntos" : "Pips";
 
   const baseList = useMemo(() => (dateFilter ? market.filter((t) => tdate(t) >= dateFilter.from && tdate(t) <= dateFilter.to) : scoped), [dateFilter, market, scoped]);
-  const marked = useMemo(() => new Set(market.map((t) => t.date)), [market]);
+  const marked = useMemo(() => new Set(market.flatMap((t) => [t.date, t.activatedDate, t.closedDate].filter(Boolean).map((d) => effDate(t, d)))), [market]);
   const dateLabel = dateFilter ? (dateFilter.from === dateFilter.to ? fmtDate(dateFilter.from) : `${fmtDate(dateFilter.from)} – ${fmtDate(dateFilter.to)}`) : "";
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -4846,8 +4995,10 @@ export default function App() {
 
   const m = useMemo(() => computeMetrics(scoped), [scoped]);
 
-  const saveTrade = (t) => {
-    const existed = trades.some((x) => x.id === t.id);
+  const saveTrade = (rawT) => {
+    const prevT = trades.find((x) => x.id === rawT.id);
+    const t = stampDates(prevT, rawT);
+    const existed = !!prevT;
     setTrades((prev) => {
       const i = prev.findIndex((x) => x.id === t.id);
       if (i >= 0) {
@@ -4857,18 +5008,18 @@ export default function App() {
       }
       return [t, ...prev];
     });
-    setAdminRange({ from: t.date, to: t.date });
+    setAdminRange({ from: tdate(t), to: tdate(t) });
     setTab(t.category);
     if (t.category === "CFD") setCfdSub("Todos");
     else { setBroker(t.broker); setSynthBroker(t.broker === "WELTRADE" ? "WELTRADE" : "DERIV"); }
     setEditing(null);
-    const tYM = (t.date || "").slice(0, 7);
+    const tYM = tdate(t).slice(0, 7);
     setPeriod(!tYM || tYM === curYM() ? "cur" : `m:${tYM}`);
     // Señal nueva: abre el detalle para registrar de inmediato el resultado
     if (!existed && isAdmin) setDetail(t.id);
   };
 
-  const updateTrade = (t) => setTrades((p) => p.map((x) => (x.id === t.id ? t : x)));
+  const updateTrade = (t) => setTrades((p) => p.map((x) => (x.id === t.id ? stampDates(x, t) : x)));
 
   const deleteTrade = (id) => {
     setTrades((p) => p.filter((t) => t.id !== id));
@@ -4938,11 +5089,11 @@ export default function App() {
   const adminLabel = adminSingle ? fmtDate(adminRange.from) : `${fmtDate(adminRange.from)} – ${fmtDate(adminRange.to)}`;
   const cfdTrades = useMemo(() => trades.filter((t) => t.category === "CFD"), [trades]); // el panel admin solo trabaja con CFDs
   const adminList = cfdTrades
-    .filter((t) => tdate(t) >= adminRange.from && tdate(t) <= adminRange.to)
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  const pendingList = cfdTrades.filter((t) => t.status === "Pendiente").sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    .filter((t) => inDateRange(t, adminRange.from, adminRange.to))
+    .sort((a, b) => (tdate(a) < tdate(b) ? 1 : tdate(a) > tdate(b) ? -1 : 0));
+  const pendingList = cfdTrades.filter((t) => t.status === "Pendiente").sort((a, b) => (sentDate(a) < sentDate(b) ? 1 : sentDate(a) > sentDate(b) ? -1 : 0));
   // Entradas activas: ya entraron al mercado y todavía no tocan TP, SL ni BE (sin importar la fecha)
-  const activeList = cfdTrades.filter((t) => t.status === "Abierta" && !t.discarded).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const activeList = cfdTrades.filter((t) => t.status === "Abierta" && !t.discarded).sort((a, b) => (activatedDate(a) < activatedDate(b) ? 1 : activatedDate(a) > activatedDate(b) ? -1 : 0));
   const aStats = (() => {
     const live = adminList.filter((t) => !t.discarded);
     const net = {};
@@ -4950,7 +5101,7 @@ export default function App() {
     return { total: adminList.length, act: live.filter((t) => t.status !== "Pendiente").length, pend: adminList.filter((t) => t.status === "Pendiente").length, closed: adminList.filter(isClosed).length, net };
   })();
   const shiftAdmin = (n) => { const step = (adminSingle ? 1 : 7) * n; setAdminRange({ from: addDays(adminRange.from, step), to: addDays(adminRange.to, step) }); };
-  const activateTrade = (t) => updateTrade(recompute({ ...t, legs: { ...(t.legs || {}), ...Object.fromEntries(legKeys(t).map((k) => [k, { ...legOf(t, k), status: "Abierta", tpIdx: null, exit: "", pips: "" }])) } }));
+  const activateTrade = (t) => updateTrade(recompute({ ...t, activatedDate: t.activatedDate || nyDate(), legs: { ...(t.legs || {}), ...Object.fromEntries(legKeys(t).map((k) => [k, { ...legOf(t, k), status: "Abierta", tpIdx: null, exit: "", pips: "" }])) } }));
 
   // ---- Sub-páginas del panel admin ----
   const catMatch = (t, kind) => (kind === "cfd" ? t.category === "CFD" : t.category === "SINTETICO");
@@ -4974,7 +5125,7 @@ export default function App() {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-extrabold text-white">{t.asset}</span>
                 <DirBadge dir={t.direction} />
-                <span className="text-[11px] bx-muted">{showCat ? `${t.category === "CFD" ? `CFD · ${t.sub}` : `Sintético · ${t.broker}`} · ` : ""}{fmtDate(t.date)}{t.date < todayStr ? <b style={{ color: "#64B5F6" }}> · pendiente de un día anterior</b> : null}</span>
+                <span className="text-[11px] bx-muted">{showCat ? `${t.category === "CFD" ? `CFD · ${t.sub}` : `Sintético · ${t.broker}`} · ` : ""}Enviada {fmtDate(t.date)}{t.date < todayStr ? <b style={{ color: "#64B5F6" }}> · pendiente de un día anterior</b> : null}</span>
               </div>
               <div className="mt-2 text-xs bx-muted">
                 E1 <b className="text-white">{t.entry1}</b>{hasE2(t) ? <> · E2 <b className="text-white">{t.entry2}</b></> : null} · SL <b className="text-[#B2B5BE]">{t.sl === "" ? "—" : t.sl}</b>
@@ -5013,7 +5164,7 @@ export default function App() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-extrabold text-white">{t.asset}</span>
                     <DirBadge dir={t.direction} />
-                    <span className="text-[11px] bx-muted">{showCat ? `${t.category === "CFD" ? `CFD · ${t.sub}` : `Sintético · ${t.broker}`} · ` : ""}{fmtDate(t.date)} · {ago(t.date)}</span>
+                    <span className="text-[11px] bx-muted">{showCat ? `${t.category === "CFD" ? `CFD · ${t.sub}` : `Sintético · ${t.broker}`} · ` : ""}Activada {fmtDate(activatedDate(t))} · {ago(activatedDate(t))}{t.activatedDate && t.activatedDate !== t.date ? ` · enviada ${fmtDate(t.date)}` : ""}</span>
                   </div>
                   <div className="mt-2 text-xs bx-muted">
                     E1 <b className="text-white">{t.entry1}</b>{hasE2(t) ? <> · E2 <b className="text-white">{t.entry2}</b></> : null} · SL <b className="text-[#B2B5BE]">{t.sl === "" ? "—" : t.sl}</b>
@@ -5369,7 +5520,7 @@ export default function App() {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2" data-testid="admin-tabs">
-                {[["dash", "🏠 Dashboard"], ["cfd", "📈 CFDs"], ["recap", "📄 Resúmenes"]].map(([k, l]) => (
+                {[["dash", "🏠 Dashboard"], ["cfd", "📈 CFDs"], ["recap", "📄 Resúmenes"], ["pub", "📣 Publicaciones"]].map(([k, l]) => (
                   <button key={k} type="button" data-testid={`atab-${k}`} onClick={() => setAdminTab(k)} className={`bx-pill ${adminTab === k ? "on" : ""}`}>
                     {l}{k === "cfd" && pendingList.some((t) => t.category === "CFD") ? ` · ${pendingList.filter((t) => t.category === "CFD").length}🕓` : ""}
                   </button>
@@ -5405,6 +5556,7 @@ export default function App() {
             )}
             {adminTab === "cfd" && renderCatPage("cfd")}
             {adminTab === "recap" && <RecapPanel trades={cfdTrades} defaultScope="ALL" />}
+            {adminTab === "pub" && <PublicationsPanel trades={cfdTrades} />}
           </div>
         )}
 
