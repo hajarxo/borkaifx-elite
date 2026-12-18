@@ -9253,7 +9253,7 @@
       "e1": {
         "status": "MANUAL",
         "exit": "",
-        "pips": 15.65,
+        "pips": -15.65,
         "tpIdx": null,
         "reached": null
       },
@@ -9271,8 +9271,8 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "TP",
-    "pips": 15.7,
-    "r": 0.65
+    "status": "SL",
+    "pips": -15.6,
+    "r": -0.65
   }
 ]
