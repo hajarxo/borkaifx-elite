@@ -9257,9 +9257,9 @@
     "pipSize": 0.1,
     "legs": {
       "e1": {
-        "status": "BE",
-        "exit": 3651,
-        "pips": 0,
+        "status": "SL",
+        "exit": 3663,
+        "pips": -120,
         "tpIdx": null,
         "reached": null
       },
@@ -9277,9 +9277,9 @@
     "tags": [
       "VIP Signal"
     ],
-    "status": "BE",
-    "pips": 0,
-    "r": 0
+    "status": "SL",
+    "pips": -120,
+    "r": -1
   },
   {
     "id": "lup7cjppmxt5lotq",
