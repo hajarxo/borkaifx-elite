@@ -2607,6 +2607,190 @@ function SynthCalc({ broker }) {
   );
 }
 
+/* ----------------------------- Control de alumnos VIP -----------------------------
+   Datos privados: se guardan CIFRADOS (AES-GCM, clave del token admin) en
+   data/students.enc.json. Nunca van en claro al repositorio ni al público.
+   Conteo exacto: el plan mensual dura 31 días corridos; el anual 372 (12 × 31). */
+const STUDENTS_PATH = "data/students.enc.json";
+const PLAN_DAYS = { mensual: 31, anual: 372, broker: 0 };
+const PLAN_LABEL = { mensual: "Mensual · 31 días", anual: "Anual · 372 días", broker: "Bróker asociado · sin vencimiento" };
+const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+const studentStatus = (st, today) => {
+  if (st.plan === "broker" || !st.expires) return { k: "broker", label: "Sin vencimiento", left: null };
+  const left = daysBetween(today, st.expires);
+  if (left <= 0) return { k: "vencido", label: left === 0 ? "Vence hoy" : `Vencido hace ${-left} día${-left === 1 ? "" : "s"}`, left };
+  if (left <= 3) return { k: "urgente", label: `Quedan ${left} día${left === 1 ? "" : "s"}`, left };
+  if (left <= 7) return { k: "pronto", label: `Quedan ${left} días`, left };
+  return { k: "activo", label: `Quedan ${left} días`, left };
+};
+async function readStudents() {
+  const { data, sha } = await ghReadJson(STUDENTS_PATH, true, null);
+  if (!data || !data.data) return { list: [], sha };
+  const list = await decryptOpen(data, authToken());
+  return { list, sha };
+}
+async function writeStudents(list) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { sha } = await ghReadJson(STUDENTS_PATH, true, null);
+    try {
+      const env = await encryptOpen(list, authToken());
+      await ghWriteJson(STUDENTS_PATH, env, sha, "Alumnos VIP: actualización");
+      return;
+    } catch (e) {
+      if (e.code !== 409 && e.code !== 422) throw e;
+    }
+  }
+  throw cloudErr("CONFLICTO", 409);
+}
+function StudentsPanel() {
+  const today = nyDate();
+  const [list, setList] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState("todos");
+  const [form, setForm] = useState(null);
+  const [copied, setCopied] = useState("");
+  useEffect(() => {
+    let alive = true;
+    readStudents().then(({ list }) => { if (alive) setList(list); })
+      .catch((e) => { if (alive) { setList([]); setErr("No pude leer los alumnos guardados. Si cambiaste el token, los datos cifrados con el anterior no se pueden abrir; no se sobrescribió nada."); } });
+    return () => { alive = false; };
+  }, []);
+  const persist = async (next) => {
+    setBusy(true); setErr("");
+    try { await writeStudents(next); setList(next); return true; }
+    catch (e) { setErr("No se pudo guardar en GitHub. Revisa tu conexión/token e inténtalo otra vez; el cambio no quedó guardado."); return false; }
+    finally { setBusy(false); }
+  };
+  const blank = () => ({ id: uid(), name: "", telegram: "", country: "", plan: "mensual", start: today, expires: addDays(today, 31), amount: 30, method: "", notes: "", payments: [] });
+  const setF = (k, v) => setForm((p) => {
+    const n = { ...p, [k]: v };
+    if (k === "plan" || k === "start") {
+      const days = PLAN_DAYS[n.plan];
+      n.expires = days ? addDays(n.start || today, days) : "";
+      if (k === "plan") n.amount = n.plan === "mensual" ? 30 : n.plan === "anual" ? 150 : 0;
+    }
+    return n;
+  });
+  const saveForm = async () => {
+    if (!form.name.trim()) return setErr("El nombre del alumno es obligatorio.");
+    const exists = list.some((x) => x.id === form.id);
+    const st = { ...form, name: form.name.trim(), telegram: form.telegram.trim(), payments: form.payments || [] };
+    if (!exists && st.plan !== "broker") st.payments = [{ date: st.start, amount: Number(st.amount) || 0, plan: st.plan, days: PLAN_DAYS[st.plan], expires: st.expires }];
+    if (await persist(exists ? list.map((x) => (x.id === st.id ? st : x)) : [st, ...list])) setForm(null);
+  };
+  const renew = async (st) => {
+    const days = PLAN_DAYS[st.plan] || 31;
+    const base = st.expires && st.expires > today ? st.expires : today;
+    const expires = addDays(base, days);
+    const amount = st.plan === "anual" ? 150 : 30;
+    const next = { ...st, expires, payments: [...(st.payments || []), { date: today, amount, plan: st.plan, days, expires }] };
+    await persist(list.map((x) => (x.id === st.id ? next : x)));
+  };
+  const remove = async (st) => {
+    if (!window.confirm(`¿Eliminar a ${st.name} del control de alumnos?`)) return;
+    await persist(list.filter((x) => x.id !== st.id));
+  };
+  const copyReminder = async (st) => {
+    const s = studentStatus(st, today);
+    const txt = s.k === "vencido"
+      ? `Hola ${st.name} 👋 Tu acceso VIP de Precision Zone venció el ${fmtDate(st.expires)}. Si quieres seguir recibiendo las entradas de oro, NAS100 y divisas con la gestión completa, la renovación es de $30 por 31 días. Escríbeme y te paso los datos.`
+      : `Hola ${st.name} 👋 Tu acceso VIP de Precision Zone vence el ${fmtDate(st.expires)} (${s.label.toLowerCase()}). Para que no te quedes fuera de las próximas entradas, puedes renovar por $30 / 31 días. Escríbeme y te paso los datos.`;
+    try { await navigator.clipboard.writeText(txt); setCopied(st.id); setTimeout(() => setCopied(""), 2200); } catch (e) {}
+  };
+  if (list === null) return <section className="bx-card p-5 text-sm bx-muted">Cargando alumnos…</section>;
+  const withStatus = list.map((st) => ({ st, s: studentStatus(st, today) }));
+  const activos = withStatus.filter(({ s }) => s.k !== "vencido").length;
+  const vencidos = withStatus.filter(({ s }) => s.k === "vencido").length;
+  const porVencer = withStatus.filter(({ s }) => s.k === "urgente" || s.k === "pronto").length;
+  const ingresoMes = list.reduce((a, st) => a + (st.payments || []).filter((p) => (p.date || "").startsWith(today.slice(0, 7))).reduce((x, p) => x + (Number(p.amount) || 0), 0), 0);
+  const shown = withStatus
+    .filter(({ st, s }) => (filter === "todos" || (filter === "activos" ? s.k !== "vencido" : filter === "vencidos" ? s.k === "vencido" : s.k === "urgente" || s.k === "pronto")))
+    .filter(({ st }) => !q || `${st.name} ${st.telegram} ${st.country}`.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => (a.s.left === null ? 9999 : a.s.left) - (b.s.left === null ? 9999 : b.s.left));
+  const tone = { activo: "#64B5F6", pronto: "#FFD54F", urgente: "#FF8A65", vencido: "#EF5350", broker: "#9598A1" };
+  const stat = (label, value, sub) => (
+    <div className="rounded-xl p-3" style={{ background: "rgba(var(--fg),.03)", border: "1px solid rgba(var(--fg),.09)" }}>
+      <div className="text-[11px] uppercase tracking-[0.14em] bx-muted font-bold">{label}</div>
+      <div className="text-2xl font-extrabold text-white mt-1">{value}</div>
+      {sub && <div className="text-[11px] bx-muted">{sub}</div>}
+    </div>
+  );
+  return (
+    <section className="bx-card p-4 md:p-5" data-testid="students-panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-xs uppercase tracking-[0.18em] bx-accent font-bold">👥 Control de alumnos VIP</div>
+          <div className="text-xs bx-muted mt-1">Conteo exacto: mensual = <b className="text-white">31 días corridos</b> desde el pago · anual = 372 días (12 × 31). Datos guardados cifrados, solo visibles con tu token.</div>
+        </div>
+        <button type="button" className="bx-btn" onClick={() => setForm(blank())} disabled={busy}>+ Nuevo alumno</button>
+      </div>
+      {err && <div className="mt-3 rounded-xl text-xs p-3" style={{ background: "rgba(239,83,80,.12)", border: "1px solid rgba(239,83,80,.45)", color: "#FFCDD2" }}>{err}</div>}
+      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+        {stat("Activos", activos, `${list.length} en total`)}
+        {stat("Por vencer (≤7 días)", porVencer)}
+        {stat("Vencidos", vencidos)}
+        {stat("Ingresos del mes", `$${ingresoMes.toLocaleString("en-US")}`, "pagos registrados")}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2 items-center">
+        {[["todos", "Todos"], ["activos", "Activos"], ["pronto", "Por vencer"], ["vencidos", "Vencidos"]].map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setFilter(k)} className="bx-ghost" style={filter === k ? { borderColor: "#2196F3", color: "#fff" } : undefined}>{l}</button>
+        ))}
+        <input className="bx-input" style={{ width: 220 }} placeholder="Buscar nombre, Telegram, país…" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {form && (
+        <div className="mt-4 rounded-xl p-4" style={{ background: "rgba(33,150,243,.07)", border: "1px solid rgba(33,150,243,.4)" }}>
+          <div className="text-sm font-extrabold text-white">{list.some((x) => x.id === form.id) ? "Editar alumno" : "Nuevo alumno"}</div>
+          <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
+            <Field label="Nombre *"><input className="bx-input" value={form.name} onChange={(e) => setF("name", e.target.value)} /></Field>
+            <Field label="Telegram"><input className="bx-input" placeholder="@usuario" value={form.telegram} onChange={(e) => setF("telegram", e.target.value)} /></Field>
+            <Field label="País"><input className="bx-input" value={form.country} onChange={(e) => setF("country", e.target.value)} /></Field>
+            <Field label="Plan">
+              <select className="bx-input" value={form.plan} onChange={(e) => setF("plan", e.target.value)}>
+                <option value="mensual">{PLAN_LABEL.mensual} · $30</option>
+                <option value="anual">{PLAN_LABEL.anual} · $150</option>
+                <option value="broker">{PLAN_LABEL.broker}</option>
+              </select>
+            </Field>
+            <Field label="Fecha de pago / inicio"><input type="date" className="bx-input" value={form.start} onChange={(e) => setF("start", e.target.value)} /></Field>
+            <Field label="Vence (exacto)"><input type="date" className="bx-input" value={form.expires || ""} onChange={(e) => setF("expires", e.target.value)} disabled={form.plan === "broker"} /></Field>
+            <Field label="Monto $"><input type="number" className="bx-input" value={form.amount} onChange={(e) => setF("amount", e.target.value)} /></Field>
+            <Field label="Método de pago"><input className="bx-input" placeholder="Binance, Zelle…" value={form.method} onChange={(e) => setF("method", e.target.value)} /></Field>
+          </div>
+          <div className="mt-3"><Field label="Notas"><input className="bx-input" value={form.notes} onChange={(e) => setF("notes", e.target.value)} /></Field></div>
+          {form.plan !== "broker" && form.expires && <div className="text-xs bx-muted mt-2">Acceso del {fmtDate(form.start)} al día anterior al {fmtDate(form.expires)}: <b className="text-white">{daysBetween(form.start, form.expires)} días exactos</b>. El {fmtDate(form.expires)} ya toca renovar.</div>}
+          <div className="mt-3 flex gap-2">
+            <button type="button" className="bx-btn" onClick={saveForm} disabled={busy}>{busy ? "Guardando…" : "Guardar alumno"}</button>
+            <button type="button" className="bx-ghost" onClick={() => setForm(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      <div className="mt-4 space-y-2">
+        {shown.length === 0 && <div className="rounded-xl p-5 text-center text-sm bx-muted" style={{ background: "rgba(var(--fg),.03)", border: "1px dashed #2A2E39" }}>{list.length === 0 ? "Aún no tienes alumnos registrados. Pulsa “+ Nuevo alumno”." : "Nadie coincide con ese filtro."}</div>}
+        {shown.map(({ st, s }) => (
+          <div key={st.id} className="rounded-xl p-3 flex flex-wrap items-center gap-3" style={{ background: "rgba(var(--fg),.03)", border: `1px solid ${s.k === "vencido" || s.k === "urgente" ? tone[s.k] + "66" : "rgba(var(--fg),.09)"}` }}>
+            <div className="min-w-[180px] flex-1">
+              <div className="font-bold text-white">{st.name} {st.telegram && <span className="bx-muted font-normal text-xs">{st.telegram}</span>}</div>
+              <div className="text-[11px] bx-muted">{PLAN_LABEL[st.plan] || st.plan}{st.country ? ` · ${st.country}` : ""}{st.method ? ` · ${st.method}` : ""}{st.notes ? ` · ${st.notes}` : ""}</div>
+            </div>
+            <div className="text-right">
+              <div className="font-extrabold" style={{ color: tone[s.k] }}>{s.label}</div>
+              <div className="text-[11px] bx-muted">{st.expires ? `Vence ${fmtDate(st.expires)} · desde ${fmtDate(st.start)}` : `Desde ${fmtDate(st.start)}`}</div>
+            </div>
+            <div className="flex gap-2">
+              {st.plan !== "broker" && <button type="button" className="bx-btn" style={{ padding: ".4rem .8rem" }} onClick={() => renew(st)} disabled={busy}>Renovar +{PLAN_DAYS[st.plan]} días</button>}
+              {st.plan !== "broker" && <button type="button" className="bx-ghost" onClick={() => copyReminder(st)}>{copied === st.id ? "✓ Copiado" : "Recordatorio"}</button>}
+              <button type="button" className="bx-ghost" onClick={() => setForm({ ...st })}>Editar</button>
+              <button type="button" className="bx-ghost" onClick={() => remove(st)} disabled={busy}>Eliminar</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /* ----------------------------- Publicaciones separadas: resultado y acceso VIP -----------------------------
    Dos textos independientes: el resultado no lleva CTA de acceso y el acceso no usa resultados. */
 function buildResultPost(trades, day) {
@@ -5520,7 +5704,7 @@ export default function App() {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2" data-testid="admin-tabs">
-                {[["dash", "🏠 Dashboard"], ["cfd", "📈 CFDs"], ["recap", "📄 Resúmenes"], ["pub", "📣 Publicaciones"]].map(([k, l]) => (
+                {[["dash", "🏠 Dashboard"], ["cfd", "📈 CFDs"], ["recap", "📄 Resúmenes"], ["pub", "📣 Publicaciones"], ["alumnos", "👥 Alumnos"]].map(([k, l]) => (
                   <button key={k} type="button" data-testid={`atab-${k}`} onClick={() => setAdminTab(k)} className={`bx-pill ${adminTab === k ? "on" : ""}`}>
                     {l}{k === "cfd" && pendingList.some((t) => t.category === "CFD") ? ` · ${pendingList.filter((t) => t.category === "CFD").length}🕓` : ""}
                   </button>
@@ -5557,6 +5741,7 @@ export default function App() {
             {adminTab === "cfd" && renderCatPage("cfd")}
             {adminTab === "recap" && <RecapPanel trades={cfdTrades} defaultScope="ALL" />}
             {adminTab === "pub" && <PublicationsPanel trades={cfdTrades} />}
+            {adminTab === "alumnos" && <StudentsPanel />}
           </div>
         )}
 
