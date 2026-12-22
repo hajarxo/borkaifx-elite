@@ -9547,9 +9547,9 @@
       "e2": {
         "status": "BE",
         "exit": 3586,
-        "pips": 0,
+        "pips": 170,
         "tpIdx": null,
-        "reached": null
+        "reached": 0
       }
     },
     "discarded": false,
@@ -9560,8 +9560,8 @@
       "VIP Signal"
     ],
     "status": "TP",
-    "pips": 100,
-    "r": 0.56
+    "pips": 270,
+    "r": 2.1
   },
   {
     "id": "mr9lqch5mxxx9s1v",
