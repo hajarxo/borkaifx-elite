@@ -9610,51 +9610,6 @@
     "r": 2.92
   },
   {
-    "id": "dawocg2smxxxdw35",
-    "date": "2026-12-21",
-    "activatedDate": "",
-    "closedDate": "",
-    "category": "CFD",
-    "sub": "Forex",
-    "broker": "",
-    "trader": "Sebas",
-    "asset": "USDCAD",
-    "direction": "SELL",
-    "orderType": "LIMIT",
-    "entry1": 1.4455,
-    "entry2": "",
-    "activation": "E1",
-    "sl": 1.448,
-    "tps": [
-      1.4235
-    ],
-    "pipSize": 0.0001,
-    "legs": {
-      "e1": {
-        "status": "Pendiente",
-        "exit": "",
-        "pips": "",
-        "tpIdx": null
-      },
-      "e2": {
-        "status": "Pendiente",
-        "exit": "",
-        "pips": "",
-        "tpIdx": null
-      }
-    },
-    "discarded": true,
-    "raw": "Forex 💱\nPair: USDCAD 📊\nSide: Short / Sell Limit\nEntry: 1.44550\nTP: 1.42350 220pips ✅\nSL: 1.44800\nNote: past profits do not predict future profits\nRisk 0.5-1-2%\n\nUse Proper Risk Management",
-    "notes": "",
-    "mgmt": "",
-    "tags": [
-      "VIP Signal"
-    ],
-    "status": "Descartada",
-    "pips": 0,
-    "r": 0
-  },
-  {
     "id": "mr9lqch5mxxx9s1v",
     "date": "2026-12-21",
     "activatedDate": "",
