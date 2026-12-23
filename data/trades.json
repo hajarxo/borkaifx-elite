@@ -9564,6 +9564,52 @@
     "r": 2.1
   },
   {
+    "id": "beu4o07cmxxxcxjv",
+    "date": "2026-12-21",
+    "activatedDate": "2026-12-21",
+    "closedDate": "2026-12-23",
+    "category": "CFD",
+    "sub": "Forex",
+    "broker": "",
+    "trader": "Sebas",
+    "asset": "EURUSD",
+    "direction": "SELL",
+    "orderType": "NOW",
+    "entry1": 1.0707,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 1.072,
+    "tps": [
+      1.0669
+    ],
+    "pipSize": 0.0001,
+    "legs": {
+      "e1": {
+        "status": "TP",
+        "exit": 1.0669,
+        "pips": 38,
+        "tpIdx": 0,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "Forex 💱\nPair: EURUSD 📊\nSide: Short / Sell Now\nEntry: 1.0707\nTP: 1.06690 38pips ✅\nSL: 1.07200\nNote: past profits do not predict future profits\nRisk 0.5-1-2%\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "Asegurado 1:1 70%",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "TP",
+    "pips": 38,
+    "r": 2.92
+  },
+  {
     "id": "mr9lqch5mxxx9s1v",
     "date": "2026-12-21",
     "activatedDate": "",
