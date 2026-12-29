@@ -10082,5 +10082,52 @@
     "status": "BE",
     "pips": 50,
     "r": 0.5
+  },
+  {
+    "id": "i75oknv2my7ay0ok",
+    "date": "2026-12-28",
+    "activatedDate": "2026-12-28",
+    "closedDate": "2026-12-28",
+    "category": "CFD",
+    "sub": "Forex",
+    "broker": "",
+    "trader": "Sebas",
+    "asset": "GBPJPY",
+    "direction": "SELL",
+    "orderType": "NOW",
+    "entry1": 207.816,
+    "entry2": "",
+    "activation": "E1",
+    "sl": 208.09,
+    "tps": [
+      207.435,
+      206.94
+    ],
+    "pipSize": 0.01,
+    "legs": {
+      "e1": {
+        "status": "BE",
+        "exit": 207.816,
+        "pips": 0,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "Pendiente",
+        "exit": "",
+        "pips": "",
+        "tpIdx": null
+      }
+    },
+    "discarded": false,
+    "raw": "Forex 💱\nPair: GBPJPY 📊\nSide: Short / Sell Now\nEntry: 207.816\nTP: 206.94 87.6pips ✅\nSL: 208.09\nNote: past profits do not predict future profits\nRisk 0.5-1-2%\n\nTP1 207.435 38.1pips ✅\nTP2 206.94 87.6pips ✅\n\nUse Proper Risk Management",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "BE",
+    "pips": 0,
+    "r": 0
   }
 ]
