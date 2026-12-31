@@ -10460,5 +10460,50 @@
     "status": "SL",
     "pips": -17.2,
     "r": -1
+  },
+  {
+    "id": "le8nwpm3mybqaz33",
+    "date": "2026-12-31",
+    "activatedDate": "2026-12-31",
+    "closedDate": "2026-12-31",
+    "category": "CFD",
+    "sub": "Oro/Metales",
+    "broker": "",
+    "trader": "Sebas",
+    "asset": "XAUUSD",
+    "direction": "BUY",
+    "orderType": "NOW",
+    "entry1": 3585,
+    "entry2": 3590,
+    "activation": "BOTH",
+    "sl": 3576,
+    "tps": [],
+    "pipSize": 0.1,
+    "legs": {
+      "e1": {
+        "status": "SL",
+        "exit": 3576,
+        "pips": -90,
+        "tpIdx": null,
+        "reached": null
+      },
+      "e2": {
+        "status": "SL",
+        "exit": 3576,
+        "pips": -140,
+        "tpIdx": null,
+        "reached": null
+      }
+    },
+    "discarded": false,
+    "raw": "XAUUSD BUY NOW 3585 - 3590 \nSL 3576",
+    "notes": "",
+    "mgmt": "",
+    "tags": [
+      "VIP Signal"
+    ],
+    "status": "SL",
+    "pips": -230,
+    "r": -2
   }
 ]
